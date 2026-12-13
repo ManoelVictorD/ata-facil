@@ -53,3 +53,5 @@ re-verificar (testes + CI); 3. se houve segredo exposto, rotacionar a
 credencial antes de qualquer outra ação; 4. registrar o ocorrido e a
 correção neste documento e no `CHANGELOG.md` quando relevante.
 Relato privado: ver `SECURITY.md`.
+
+- **Canary token (A49) PLANTADA 13/12/2026:** https://canarytokens.com/traffic/027caxcgiz9wo792umqxm775p/contact.php — alerta para o e-mail de monitoramento do mantenedor se acessada. Tipo URL (nunca credencial); nunca acessada por nós.

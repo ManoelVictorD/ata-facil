@@ -103,6 +103,8 @@ uv run pytest
 uv run ruff check src tests && uv run ruff format --check src tests
 ```
 
+- **Canary token (A49):** tripwire de detecção — https://canarytokens.com/traffic/027caxcgiz9wo792umqxm775p/contact.php — se alguém acessar essa URL, um alerta vai para o e-mail de monitoramento do mantenedor. Tipo URL, nunca credencial; a URL nunca é acessada por nós.
+
 ## Licença
 
 MIT — ver [LICENSE](LICENSE). Feito por Manoel Victor Duarte.
