@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ata Fácil — ata de reunião 100% local, sem nuvem</title>
+<meta name="description" content="Cole a transcrição da reunião e gere a ata na sua máquina: decisões, itens de ação com responsável e prazo, participantes, pauta e pendências. Nada sai do navegador.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='10' fill='%236B1229'/%3E%3Ctext x='32' y='42' font-family='Georgia,serif' font-size='26' fill='%23F3E9D7' text-anchor='middle'%3EAF%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<script src="frame-buster.js"></script>
+</head>
+<body>
+<header class="topo">
+  <div class="selo" aria-hidden="true">AF</div>
+  <div>
+    <h1>Ata <span class="destaque">Fácil</span></h1>
+    <p class="subtitulo">Cole a transcrição, revise a ata e exporte. Decisões, ações com responsável e prazo, pauta e pendências — extraídos por regras locais, sem nuvem: nada sai desta máquina.</p>
+  </div>
+  <div class="selo-estado">100% local · connect-src 'none'</div>
+</header>
+
+<main>
+  <section class="coluna" aria-labelledby="titulo-entrada">
+    <h2 id="titulo-entrada">1 · Transcrição</h2>
+    <label class="rotulo" for="titulo">Título da reunião</label>
+    <input id="titulo" type="text" maxlength="120" placeholder="Reunião de planejamento">
+    <label class="rotulo" for="data">Data da reunião (resolve “amanhã”, “sexta-feira”)</label>
+    <input id="data" type="date">
+    <label class="rotulo" for="transcricao">Transcrição (texto colado; áudio transcrito pela sua ferramenta local também serve)</label>
+    <textarea id="transcricao" rows="16" maxlength="200000" placeholder="Participantes: Ana Silva, Bruno Costa&#10;Pauta:&#10;- Orçamento&#10;&#10;Ana Silva: Ficou decidido que…&#10;Bruno Costa: Ana vai enviar o relatório até sexta-feira."></textarea>
+    <div class="acoes">
+      <button id="botao-gerar" type="button">Gerar ata</button>
+      <button id="botao-exemplo" type="button" class="secundario">Carregar exemplo fictício</button>
+    </div>
+    <p class="nota" id="nota-entrada" role="status"></p>
+    <p class="explicacao">Como a extração lê: cabeçalhos <strong>Participantes:</strong> e <strong>Pauta:</strong>, falantes no formato <strong>Nome:</strong>, marcas como “ficou decidido”, “foi aprovado”, “Ação: … — responsável: … — prazo: …”, “Nome vai … até …”, “@Nome …” e pendências (“em aberto”, “aguardando”, “a definir”). O que a regra não reconhece não é inventado: complete na revisão ao lado.</p>
+  </section>
+
+  <section class="coluna" aria-labelledby="titulo-revisao">
+    <h2 id="titulo-revisao">2 · Revisão editável</h2>
+    <p class="nota" id="avisos" role="status"></p>
+    <label class="rotulo" for="participantes">Participantes (um por linha)</label>
+    <textarea id="participantes" rows="3"></textarea>
+    <label class="rotulo" for="pauta">Pauta (um item por linha)</label>
+    <textarea id="pauta" rows="3"></textarea>
+    <label class="rotulo" for="decisoes">Decisões (uma por linha)</label>
+    <textarea id="decisoes" rows="4"></textarea>
+    <h3>Itens de ação</h3>
+    <div id="acoes-lista"></div>
+    <button id="botao-nova-acao" type="button" class="secundario">+ Adicionar ação</button>
+    <label class="rotulo" for="pendencias">Pendências (uma por linha)</label>
+    <textarea id="pendencias" rows="3"></textarea>
+    <h2 class="titulo-exportar">3 · Exportar</h2>
+    <div class="acoes">
+      <button id="botao-md" type="button">Baixar Markdown</button>
+      <button id="botao-html" type="button" class="secundario">Baixar HTML</button>
+      <button id="botao-imprimir" type="button" class="secundario">Imprimir / PDF</button>
+      <button id="botao-copiar" type="button" class="secundario">Copiar Markdown</button>
+    </div>
+    <p class="nota" id="nota-exportar" role="status"></p>
+  </section>
+</main>
+
+<section id="previa" aria-label="Prévia da ata para impressão"></section>
+
+<footer>
+  <p>Ata Fácil · automação local com regras auditáveis (IA Aplicada sem enviar dado para fora) · a demo roda 100% no navegador, sem chamada externa · <a href="https://github.com/ManoelVictorD/ata-facil">código no GitHub</a></p>
+  <p class="rodape-pilares">IA Aplicada · Dados · Cloud · LGPD · Cybersecurity</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

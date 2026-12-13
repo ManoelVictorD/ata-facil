@@ -1,0 +1,30 @@
+# OWASP ZAP — DAST contra o site publicado (baseline A43).
+# Roda semanalmente e após cada deploy; falha em finding HIGH.
+name: ZAP
+
+on:
+  schedule:
+    - cron: "0 8 * * 0" # domingo, 08:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zap:
+    name: ZAP baseline (site ao vivo)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Baseline scan (falha em HIGH)
+        uses: zaproxy/action-baseline@7c4deb10e6261301961c86d65d54a516394f9aed # v0.14.0
+        with:
+          target: https://manoelvictord.github.io/ata-facil/
+          fail_action: true
+          allow_issue_writing: false

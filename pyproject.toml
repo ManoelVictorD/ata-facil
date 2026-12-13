@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ata-facil"
+version = "1.0.0"
+description = "Ata de reunião 100% local em pt-BR: cole a transcrição e extraia decisões, itens de ação com responsável e prazo, participantes, pauta e pendências — sem nuvem, nada sai da máquina."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [
+    { name = "Manoel Victor Duarte", email = "victorduarterabelo@gmail.com" },
+]
+keywords = ["ata", "reuniao", "transcricao", "ia-aplicada", "local", "privacidade", "lgpd"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Office/Business",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9,<10",
+    "ruff>=0.17,<1",
+    "pip-audit>=2.10,<3",
+    "bandit>=1.9,<2",
+]
+
+[project.scripts]
+ata-facil = "ata_facil.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ata_facil"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "S", "UP"]
+ignore = ["S110"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S311", "S603"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.bandit]
+exclude_dirs = ["tests"]

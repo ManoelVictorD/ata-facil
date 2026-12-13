@@ -1,0 +1,80 @@
+/* Ata Fácil — identidade própria: bordô + bege-papel + marrom-escuro.
+   Metáfora: o livro de atas encadernado — capa bordô, folha bege. */
+:root {
+  --bordo: #6b1229;
+  --bordo-escuro: #4a0e1e;
+  --papel: #f3e9d7;
+  --papel-2: #eadfc6;
+  --folha: #fffaf0;
+  --marrom: #2e1b12;
+  --marrom-suave: #6b4a35;
+  --borda: #cbb894;
+  --ok: #3f5a2a;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--papel); color: var(--marrom);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif; line-height: 1.55;
+}
+.topo {
+  display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;
+  background: var(--bordo-escuro); color: var(--papel);
+  padding: 1.4rem clamp(1rem, 4vw, 3rem); border-bottom: 6px solid var(--bordo);
+}
+.selo {
+  font-family: Georgia, "Times New Roman", serif; font-size: 1.6rem;
+  border: 2px solid var(--papel); border-radius: 10px; padding: .35rem .6rem;
+}
+h1 { font-family: Georgia, "Times New Roman", serif; margin: 0; font-size: clamp(1.7rem, 4vw, 2.5rem); }
+.destaque { border-bottom: 4px solid var(--papel); }
+.subtitulo { margin: .25rem 0 0; color: var(--papel-2); max-width: 68ch; }
+.selo-estado {
+  margin-left: auto; border: 1px solid var(--papel-2); color: var(--papel-2);
+  border-radius: 999px; padding: .3rem .9rem; font-size: .85rem; white-space: nowrap;
+}
+main {
+  display: grid; gap: 1.2rem; padding: 1.4rem clamp(1rem, 4vw, 3rem);
+  grid-template-columns: minmax(320px, 1fr) minmax(340px, 1.1fr); align-items: start;
+}
+@media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+.coluna {
+  background: var(--folha); border: 1px solid var(--borda); border-radius: 14px;
+  padding: 1.1rem 1.2rem; box-shadow: 0 2px 10px rgba(46, 27, 18, .10);
+}
+h2 { font-family: Georgia, serif; margin: 0 0 .8rem; color: var(--bordo); font-size: 1.25rem; }
+h3 { margin: 1rem 0 .4rem; color: var(--bordo-escuro); font-size: 1rem; }
+.titulo-exportar { margin-top: 1.4rem; }
+.rotulo { display: block; font-size: .85rem; color: var(--marrom-suave); margin: .7rem 0 .3rem; }
+textarea, input[type="text"], input[type="date"] {
+  width: 100%; border: 1px solid var(--borda); border-radius: 10px;
+  padding: .6rem .75rem; font: inherit; background: var(--papel); color: var(--marrom);
+}
+textarea:focus, input:focus { outline: 3px solid var(--bordo); outline-offset: 1px; }
+.acoes { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: .9rem; }
+button {
+  background: var(--bordo); color: var(--papel); border: 0; border-radius: 10px;
+  padding: .7rem 1.1rem; font: inherit; font-weight: 600; cursor: pointer;
+}
+button:hover { background: var(--bordo-escuro); }
+button.secundario { background: var(--papel-2); color: var(--marrom); border: 1px solid var(--borda); }
+.nota { font-size: .88rem; color: var(--ok); min-height: 1.2em; }
+.explicacao { font-size: .88rem; color: var(--marrom-suave); }
+.acao-linha {
+  display: grid; grid-template-columns: 1fr 150px 130px auto; gap: .45rem;
+  margin-bottom: .45rem; align-items: center;
+}
+@media (max-width: 640px) { .acao-linha { grid-template-columns: 1fr; } }
+.acao-linha button { padding: .45rem .7rem; }
+footer { padding: 0 clamp(1rem, 4vw, 3rem) 2rem; color: var(--marrom-suave); font-size: .9rem; }
+footer a { color: var(--bordo); }
+.rodape-pilares { font-weight: 600; color: var(--bordo-escuro); }
+#previa { display: none; }
+@media print {
+  .topo, main, footer { display: none; }
+  #previa { display: block; padding: 1rem; background: #fff; color: #2e1b12; font-family: Georgia, serif; }
+  #previa h1 { color: #6b1229; border-bottom: 3px solid #6b1229; }
+  #previa h2 { color: #6b1229; }
+  #previa table { border-collapse: collapse; width: 100%; }
+  #previa th, #previa td { border: 1px solid #cbb894; padding: .5rem .7rem; text-align: left; }
+  #previa th { background: #6b1229; color: #f3e9d7; }
+}

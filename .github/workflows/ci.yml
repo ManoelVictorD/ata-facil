@@ -1,0 +1,244 @@
+# CI — Ata Fácil
+# Testes, lint, auditoria de dependências, Gitleaks (com trava A51),
+# Trivy, Socket Firewall, zizmor e verificação do lockfile de Actions.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 7 * * 1" # segunda-feira, 07:00 UTC — varredura semanal
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Testes (pytest)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependências (uv, a partir do lockfile)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install uv==0.13.14
+          uv sync --frozen --extra dev
+      - name: Rodar testes
+        run: uv run pytest
+
+  lint:
+    name: Lint e SAST local (ruff + bandit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependências (uv, a partir do lockfile)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install uv==0.13.14
+          uv sync --frozen --extra dev
+      - name: Ruff (lint + formato)
+        run: |
+          uv run ruff check src tests
+          uv run ruff format --check src tests
+      - name: Bandit (SAST Python)
+        run: uv run bandit -r src -q
+
+  audit:
+    name: Auditoria de dependências (pip-audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependências (uv, a partir do lockfile)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install uv==0.13.14
+          uv sync --frozen --extra dev
+      - name: pip-audit (falha em HIGH/CRITICAL)
+        # O projeto em si não está no PyPI: auditar o lockfile exportado
+        # sem o projeto (--no-emit-project), senão o pip-audit falha com
+        # "Dependency not found on PyPI" mesmo sem nenhuma vulnerabilidade.
+        run: |
+          uv export --frozen --no-hashes --no-editable --extra dev --no-emit-project -o /tmp/requirements-audit.txt
+          uv run pip-audit --strict -r /tmp/requirements-audit.txt
+      - name: Checar lockfile contra pacotes maliciosos conhecidos (A36)
+        run: |
+          for pacote in flat-cache file-entry-cache keyv cacheable cache-manager pyxcp lane-m-snackager-clean lane-m2-snackager-probe laneh-prepare-probe crypt-validater node-crypto-validater grammy-guards crypter-validater regex-linter connect-express-redis yourtar-cli gatecrash player-core-base; do
+            if grep -qi "$pacote" uv.lock; then
+              echo "ERRO: pacote suspeito no lockfile: $pacote"
+              exit 1
+            fi
+          done
+          if grep -qiE "@mistral_ai/common|@atomesus-ai/common" uv.lock; then
+            echo "ERRO: typosquat de escopo de IA no lockfile"
+            exit 1
+          fi
+
+  gitleaks:
+    name: Gitleaks (segredos, histórico completo)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validar configuração do Gitleaks (trava A51)
+        # Sem [extend] useDefault = true, um .gitleaks.toml customizado
+        # substitui a configuração padrão por zero regras: o scan fica
+        # verde sem detectar nada. Este passo reprova o build nesse caso.
+        run: |
+          if [ -f .gitleaks.toml ]; then
+            if ! grep -q '^\[extend\]' .gitleaks.toml || ! grep -A1 '^\[extend\]' .gitleaks.toml | grep -q 'useDefault = true'; then
+              echo "ERRO: .gitleaks.toml sem [extend] useDefault = true (baseline A51)"
+              exit 1
+            fi
+          fi
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+          GITLEAKS_ENABLE_COMMENTS: "false"
+      - name: Gitleaks — histórico completo (A1)
+        # A action acima só varre o intervalo do push/PR. Este passo usa
+        # o binário que ela instalou para varrer o HISTÓRICO COMPLETO
+        # (--log-opts=--all) e reprovar o build com qualquer segredo.
+        run: gitleaks detect --source . --log-opts=--all --exit-code 1 --redact --config .gitleaks.toml
+
+  trivy:
+    name: Trivy (filesystem, CRITICAL/HIGH)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # setup-trivy por TAG (v0.2.6): o backend rejeita o pin por SHA sem
+      # tag para esta action; o SHA resolvido fica registrado no actions.lock.
+      - uses: aquasecurity/setup-trivy@v0.2.6
+        with:
+          version: v0.77.0
+          cache: true
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: sarif
+          output: trivy-results.sarif
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+      - name: Enviar SARIF ao code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
+        with:
+          sarif_file: trivy-results.sarif
+
+  socket:
+    name: Socket Firewall (instalação de dependências)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      # Socket Firewall (edição gratuita): intercepta a instalação e
+      # bloqueia pacotes maliciosos antes de instalá-los. Sem token.
+      - uses: SocketDev/action@ba6de6cc0565af1f42295590380973573297e31f # v1.3.2
+        with:
+          mode: firewall-free
+      - name: Instalar dependências sob o firewall
+        run: sfw pip install -e ".[dev]"
+
+  zizmor:
+    name: zizmor (auditoria de workflows)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: zizmorcore/zizmor-action@e673c3917a1aef3c65c972347ed84ccd013ecda4 # v0.2.0
+        with:
+          min-severity: medium
+
+  lockfile:
+    name: Verificar actions.lock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Instalar gh actions-lock
+        run: gh extension install github/gh-actions-lock
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verificar lockfile
+        run: gh actions-lock --verify
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  console:
+    name: Console silencioso e zero rede (A39)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Trava A39 e prova de zero chamada externa na demo
+        run: |
+          # frame-ancestors só vale por header; na meta CSP gera mensagem
+          # no console (A39). A demo também não pode ter script inline,
+          # recurso externo, console.* nem API de rede: nada sai da máquina.
+          if grep -q 'frame-ancestors' docs/index.html; then echo "ERRO A39: frame-ancestors na meta CSP"; exit 1; fi
+          grep -q "connect-src 'none'" docs/index.html || { echo "ERRO: CSP sem connect-src 'none'"; exit 1; }
+          if grep -qE '<script(?![^>]*src=)' -P docs/index.html; then echo "ERRO: script inline"; exit 1; fi
+          if grep -qE 'console\.(log|warn|error|info|debug)' docs/app.js docs/frame-buster.js; then echo "ERRO A39: console.* na demo"; exit 1; fi
+          if grep -qE '\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b' docs/app.js; then echo "ERRO: API de rede na demo"; exit 1; fi
+          if grep -rqE '^\s*(import|from)\s+(socket|urllib|http\.client|requests|httpx|aiohttp)\b' src/; then echo "ERRO: import de rede no núcleo Python"; exit 1; fi
+          node --check docs/app.js
+          echo "A39 OK: sem frame-ancestors, sem console.*, sem rede (CSP connect-src 'none')"
