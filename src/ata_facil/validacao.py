@@ -21,7 +21,7 @@ LIMITE_TITULO = 200
 # deles tem papel numa ata e todos servem para confundir parsers e
 # leitores. São removidos na borda, antes de qualquer extração.
 _RE_INVISIVEIS = re.compile(
-    "[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\ufeff\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069]"
+    "[\x00-\x08\x0b\x0c\x0e\x0f\x10-\x1f\x7f\x80-\x9f\ufeff\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069]"
 )
 
 
