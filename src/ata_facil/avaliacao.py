@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import json
 from datetime import date
-from importlib import resources  # nosemgrep: python.lang.compatibility.python37.python37-compatibility-importlib2 -- requires-python >=3.12 (pyproject.toml)
+from importlib import resources  # nosemgrep: python.lang.compatibility.python37.python37-compatibility-importlib2 -- requires-python >=3.12 (pyproject.toml)  # nosemgrep: python.lang.compatibility.python37.python37-compatibility-importlib2 -- requires-python >=3.12 (pyproject.toml)
 from pathlib import Path
 
 from .extracao import extrair_ata
