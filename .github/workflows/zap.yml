@@ -21,9 +21,45 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      # fail_action desligado: quem reprova é o gate abaixo, só em HIGH
+      # (A43) — WARN de header ausente no Pages não falha o job.
       - name: Baseline scan (falha em HIGH)
         uses: zaproxy/action-baseline@7c4deb10e6261301961c86d65d54a516394f9aed # v0.14.0
         with:
           target: https://manoelvictord.github.io/ata-facil/
-          fail_action: true
+          fail_action: false
           allow_issue_writing: false
+          artifact_name: zap-baseline-report
+      # A ação gera report_json.json por padrão (não passar -J em cmd_options:
+      # o segundo -J sobrescreve o da ação e o upload do artefato falha).
+      - name: Gate — falha somente em HIGH (A43)
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          try:
+              with open("report_json.json", encoding="utf-8") as f:
+                  data = json.load(f)
+          except FileNotFoundError:
+              print("ERRO: report_json.json nao gerado — o scan ZAP nao completou; trate como falha.")
+              sys.exit(1)
+          high, med, low, info = [], [], [], []
+          for site in data.get("site", []):
+              for a in site.get("alerts", []):
+                  rc = str(a.get("riskcode", ""))
+                  name = a.get("alert", a.get("name", "?"))
+                  if rc == "3":
+                      high.append(name)
+                  elif rc == "2":
+                      med.append(name)
+                  elif rc == "1":
+                      low.append(name)
+                  else:
+                      info.append(name)
+          print(f"ZAP baseline: HIGH={len(high)} MEDIUM={len(med)} LOW={len(low)} INFO={len(info)}")
+          for n in sorted(set(high)):
+              print(f"  HIGH: {n}")
+          if high:
+              print("FALHA: findings HIGH — corrigir ou registrar no THREAT-MODEL com plano (A43).")
+              sys.exit(1)
+          print("OK: 0 HIGH (A43).")
+          PY
