@@ -18,9 +18,9 @@ from __future__ import annotations
 
 import json
 from datetime import date
-# nosemgrep: python.lang.compatibility.python37.python37-compatibility-importlib2 (requires-python >=3.12) (requires-python >=3.12)
-
-from importlib import resources
+# importlib.resources e stdlib desde 3.9; requires-python >=3.12.
+# Regra python37-compatibility-importlib2 nao se aplica aqui.
+from importlib import resources  # nosemgrep
 from pathlib import Path
 
 from .extracao import extrair_ata
