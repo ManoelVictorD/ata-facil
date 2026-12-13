@@ -62,7 +62,7 @@ def test_cli_json_stdout(tmp_path, capsys):
 def test_cli_avaliar(capsys):
     caminho = Path(__file__).resolve().parents[1] / "examples" / "avaliacao.json"
     assert main(["avaliar", str(caminho)]) == 0
-    assert "4/4" in capsys.readouterr().out
+    assert "5/5" in capsys.readouterr().out
 
 
 def test_cli_arquivo_inexistente(tmp_path):

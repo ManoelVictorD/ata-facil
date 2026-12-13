@@ -31,8 +31,9 @@ jobs:
           python-version: "3.12"
       - name: Instalar dependências (uv, a partir do lockfile)
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install uv==0.13.14
+          pipx install uv==0.13.14
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
           uv sync --frozen --extra dev
       - name: Rodar testes
         run: uv run pytest
@@ -52,8 +53,9 @@ jobs:
           python-version: "3.12"
       - name: Instalar dependências (uv, a partir do lockfile)
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install uv==0.13.14
+          pipx install uv==0.13.14
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
           uv sync --frozen --extra dev
       - name: Ruff (lint + formato)
         run: |
@@ -77,8 +79,9 @@ jobs:
           python-version: "3.12"
       - name: Instalar dependências (uv, a partir do lockfile)
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install uv==0.13.14
+          pipx install uv==0.13.14
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
           uv sync --frozen --extra dev
       - name: pip-audit (falha em HIGH/CRITICAL)
         # O projeto em si não está no PyPI: auditar o lockfile exportado
@@ -144,9 +147,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      # setup-trivy por TAG (v0.2.6): o backend rejeita o pin por SHA sem
-      # tag para esta action; o SHA resolvido fica registrado no actions.lock.
-      - uses: aquasecurity/setup-trivy@v0.2.6
+      - uses: aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514 # v0.2.6
         with:
           version: v0.77.0
           cache: true
@@ -182,8 +183,12 @@ jobs:
       - uses: SocketDev/action@ba6de6cc0565af1f42295590380973573297e31f # v1.3.2
         with:
           mode: firewall-free
-      - name: Instalar dependências sob o firewall
-        run: sfw pip install -e ".[dev]"
+      - name: Instalar dependências sob o firewall (lockfile congelado, com hashes)
+        run: |
+          pipx install uv==0.13.14
+          export PATH="$HOME/.local/bin:$PATH"
+          uv export --frozen --extra dev --no-emit-project -o /tmp/requirements-socket.txt
+          sfw pip install --require-hashes -r /tmp/requirements-socket.txt
 
   zizmor:
     name: zizmor (auditoria de workflows)
@@ -211,7 +216,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Instalar gh actions-lock
-        run: gh extension install github/gh-actions-lock
+        run: gh extension install github/gh-actions-lock --pin v0.0.3
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Verificar lockfile
@@ -236,9 +241,40 @@ jobs:
           # recurso externo, console.* nem API de rede: nada sai da máquina.
           if grep -q 'frame-ancestors' docs/index.html; then echo "ERRO A39: frame-ancestors na meta CSP"; exit 1; fi
           grep -q "connect-src 'none'" docs/index.html || { echo "ERRO: CSP sem connect-src 'none'"; exit 1; }
-          if grep -qE '<script(?![^>]*src=)' -P docs/index.html; then echo "ERRO: script inline"; exit 1; fi
+          # Auto-teste da trava: -E e -P juntos davam "conflicting matchers"
+          # (exit 2) e o if passava mesmo com script inline. A trava tem que
+          # DISPARAR no fixture com inline e NÃO disparar no com src=.
+          printf '<script>alert(1)</script>' > /tmp/fixture-inline.html
+          grep -qP '<script(?![^>]*src=)' /tmp/fixture-inline.html || { echo "ERRO: trava de script inline não dispara"; exit 1; }
+          printf '<script src="app.js"></script>' > /tmp/fixture-src.html
+          if grep -qP '<script(?![^>]*src=)' /tmp/fixture-src.html; then echo "ERRO: trava dispara em script com src"; exit 1; fi
+          if grep -qP '<script(?![^>]*src=)' docs/index.html; then echo "ERRO: script inline"; exit 1; fi
           if grep -qE 'console\.(log|warn|error|info|debug)' docs/app.js docs/frame-buster.js; then echo "ERRO A39: console.* na demo"; exit 1; fi
           if grep -qE '\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b' docs/app.js; then echo "ERRO: API de rede na demo"; exit 1; fi
           if grep -rqE '^\s*(import|from)\s+(socket|urllib|http\.client|requests|httpx|aiohttp)\b' src/; then echo "ERRO: import de rede no núcleo Python"; exit 1; fi
           node --check docs/app.js
           echo "A39 OK: sem frame-ancestors, sem console.*, sem rede (CSP connect-src 'none')"
+
+  semgrep:
+    name: Semgrep (SAST)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Instalar Semgrep
+        run: pipx install semgrep==1.188.0
+      - name: Semgrep — varredura SAST (ERROR bloqueia) + SARIF
+        run: semgrep scan --config auto --severity ERROR --error --sarif --output semgrep.sarif --exclude uv.lock
+      - name: Enviar SARIF ao code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
+        with:
+          sarif_file: semgrep.sarif

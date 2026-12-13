@@ -96,4 +96,4 @@ def test_conjunto_dourado():
     caminho = Path(__file__).resolve().parents[1] / "examples" / "avaliacao.json"
     ok, total, falhas = avaliar(caminho)
     assert falhas == []
-    assert ok == total == 4
+    assert ok == total == 5

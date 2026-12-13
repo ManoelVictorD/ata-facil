@@ -43,6 +43,16 @@ const MESES = { janeiro: 0, fevereiro: 1, marco: 2, abril: 3, maio: 4, junho: 5,
   julho: 6, agosto: 7, setembro: 8, outubro: 9, novembro: 10, dezembro: 11 };
 const DIAS = { segunda: 1, terca: 2, quarta: 3, quinta: 4, sexta: 5, sabado: 6, domingo: 0 };
 
+const LIMITE_CARACTERES = 200000;
+const LIMITE_LINHAS = 20000;
+const LIMITE_PARTICIPANTES = 1000;
+const ROTULOS_INFORMATIVOS = new Set(["nota", "observacao", "assunto", "tema", "resumo"]);
+const ROTULOS_CONTEUDO = new Set(["decisao", "decisoes", "pendencia", "pendencias",
+  "acao", "acoes", "tarefa", "encaminhamento", "encaminhamentos"]);
+function removerInvisiveis(texto) {
+  // Controles C0/C1, BOM, zero-width e bidi (Trojan Source): fora na borda.
+  return texto.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\ufeff\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069]/g, "");
+}
 function semAcento(texto) {
   return texto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
@@ -54,29 +64,32 @@ function isoDe(data) {
   const p = (n) => String(n).padStart(2, "0");
   return data.getFullYear() + "-" + p(data.getMonth() + 1) + "-" + p(data.getDate());
 }
+function dataValida(ano, mes, dia) {
+  // O Date rola data inválida (31/02 vira 03/03): só aceita se voltar igual.
+  if (ano < 1 || ano > 9999) return null;
+  const d = new Date(ano, mes, dia);
+  return (d.getFullYear() === ano && d.getMonth() === mes && d.getDate() === dia) ? d : null;
+}
+function resolverAbsoluta(dia, mes, anoBruto, referencia) {
+  let ano = anoBruto ? Number(anoBruto) + (anoBruto.length === 2 ? 2000 : 0)
+    : (referencia ? referencia.getFullYear() : null);
+  if (ano === null) return "";
+  let d = dataValida(ano, mes, dia);
+  if (!anoBruto && referencia && d && d < referencia) d = dataValida(ano + 1, mes, dia);
+  return d ? isoDe(d) : "";
+}
 function resolverPrazo(bruto, referencia) {
   const plano = semAcento(bruto);
-  let m = bruto.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
-  if (m) {
-    let ano = m[3] ? Number(m[3]) + (m[3].length === 2 ? 2000 : 0)
-      : (referencia ? referencia.getFullYear() : null);
-    if (ano === null) return "";
-    let d = new Date(ano, Number(m[2]) - 1, Number(m[1]));
-    if (!m[3] && referencia && d < referencia) d = new Date(ano + 1, Number(m[2]) - 1, Number(m[1]));
-    return d.getDate() === Number(m[1]) ? isoDe(d) : "";
-  }
+  let m = bruto.match(/(\d{1,2})[-\/](\d{1,2})(?:[-\/](\d{4}|\d{2}))?(?![\/\d])/);
+  if (m) return resolverAbsoluta(Number(m[1]), Number(m[2]) - 1, m[3], referencia);
   m = plano.match(/(\d{1,2})\s+de\s+([a-z]+)(?:\s+de\s+(\d{4}))?/);
   if (m && MESES[m[2]] !== undefined) {
-    let ano = m[3] ? Number(m[3]) : (referencia ? referencia.getFullYear() : null);
-    if (ano === null) return "";
-    let d = new Date(ano, MESES[m[2]], Number(m[1]));
-    if (!m[3] && referencia && d < referencia) d = new Date(ano + 1, MESES[m[2]], Number(m[1]));
-    return isoDe(d);
+    return resolverAbsoluta(Number(m[1]), MESES[m[2]], m[3], referencia);
   }
   if (!referencia) return "";
   const soma = (dias) => {
     const d = new Date(referencia.getFullYear(), referencia.getMonth(), referencia.getDate() + dias);
-    return isoDe(d);
+    return d.getFullYear() > 9999 ? "" : isoDe(d);
   };
   if (plano.includes("depois de amanha")) return soma(2);
   if (plano.includes("amanha")) return soma(1);
@@ -97,9 +110,9 @@ function resolverPrazo(bruto, referencia) {
 }
 
 function extrairPrazo(texto, referencia) {
-  let m = texto.match(/prazo\s*[:\-]\s*([^;|—–-]+)/i);
+  let m = texto.match(/prazo\s*[:\-]\s*(\d{1,2}[-\/]\d{1,2}(?:[-\/](?:\d{4}|\d{2}))?|\d{1,2}\s+de\s+[a-zç]+(?:\s+de\s+\d{4})?|(?:segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo)(?:-feira)?|depois\s+de\s+amanh[aã]|amanh[aã]|hoje|em\s+\d{1,3}\s+dias?|o\s+fim\s+do\s+m[eê]s|fim\s+do\s+m[eê]s|a\s+pr[oó]xima\s+semana|pr[oó]xima\s+semana|[^;|—–-]+)/i);
   if (m) return [limpar(texto.replace(m[0], "")), m[1].trim(), resolverPrazo(m[1], referencia)];
-  m = texto.match(/\bat[eé]\s+(?:o\s+dia\s+|a\s+|o\s+)?(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|\d{1,2}\s+de\s+[a-zç]+(?:\s+de\s+\d{4})?|amanh[aã]|depois\s+de\s+amanh[aã]|hoje|(?:segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo)(?:-feira)?|o\s+fim\s+do\s+m[eê]s|fim\s+do\s+m[eê]s|a\s+pr[oó]xima\s+semana|pr[oó]xima\s+semana|em\s+\d{1,3}\s+dias?)/i);
+  m = texto.match(/\bat[eé]\s+(?:o\s+dia\s+|a\s+|o\s+)?(\d{1,2}[-\/]\d{1,2}(?:[-\/](?:\d{4}|\d{2}))?|\d{1,2}\s+de\s+[a-zç]+(?:\s+de\s+\d{4})?|amanh[aã]|depois\s+de\s+amanh[aã]|hoje|(?:segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo)(?:-feira)?|o\s+fim\s+do\s+m[eê]s|fim\s+do\s+m[eê]s|a\s+pr[oó]xima\s+semana|pr[oó]xima\s+semana|em\s+\d{1,3}\s+dias?)/i);
   if (m) return [limpar(texto.replace(m[0], "")), m[1].trim(), resolverPrazo(m[1], referencia)];
   m = texto.match(/\bem\s+\d{1,3}\s+dias?\b/i);
   if (m) return [limpar(texto.replace(m[0], "")), m[0].trim(), resolverPrazo(m[0], referencia)];
@@ -110,6 +123,7 @@ function montarAcao(bruto, referencia, responsavelHint) {
   let responsavel = responsavelHint || "";
   const m = texto.match(/respons[aá]vel\s*[:\-]?\s*([A-ZÀ-Ú][\wÀ-ÿ'’-]+(?:\s+[A-ZÀ-Ú][\wÀ-ÿ'’-]+){0,2})/i);
   if (m) { responsavel = m[1].trim(); texto = limpar(texto.replace(m[0], "")); }
+  texto = texto.replace(/,?\s*(?:está|esta|ficou)\s+pendente\.?$/i, "");
   return { descricao: limpar(texto), responsavel, prazo: prazoIso || prazoTexto };
 }
 
@@ -117,8 +131,14 @@ function extrair(textoBruto, referencia) {
   const ata = { titulo: "", dataIso: referencia ? isoDe(referencia) : "",
     participantes: [], pauta: [], decisoes: [], acoes: [], pendencias: [] };
   const conteudo = [];
+  const vistosParticipantes = new Set();
+  const registrarParticipante = (nome) => {
+    if (vistosParticipantes.has(nome) || ata.participantes.length >= LIMITE_PARTICIPANTES) return;
+    vistosParticipantes.add(nome);
+    ata.participantes.push(nome);
+  };
   let secaoPauta = false;
-  for (const bruta of textoBruto.split(/\r?\n/)) {
+  for (const bruta of removerInvisiveis(textoBruto).split(/\r?\n/)) {
     const linha = bruta.trim().replace(/^#+\s*/, "");
     if (!linha) { secaoPauta = false; continue; }
     const cab = linha.match(/^([A-Za-zÀ-ÿ ]{2,20})\s*:\s*(.*)$/);
@@ -126,18 +146,20 @@ function extrair(textoBruto, referencia) {
     if (cab && ROTULOS.has(rotulo)) {
       const valor = cab[2].trim();
       secaoPauta = rotulo === "pauta";
-      if (rotulo === "titulo" && valor) ata.titulo = valor;
+      if (rotulo === "titulo" && valor) ata.titulo = valor.slice(0, 200);
       else if (rotulo === "data" && valor && !referencia) {
         const m = valor.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-        if (m) { referencia = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])); ata.dataIso = isoDe(referencia); }
+        const d = m ? dataValida(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : null;
+        if (d) { referencia = d; ata.dataIso = isoDe(d); }
       } else if ((rotulo === "participantes" || rotulo === "presentes") && valor) {
         for (const nome of valor.split(/[,;]|\s+e\s+/)) {
           const n = nome.trim().replace(/\.$/, "");
-          if (n && !ata.participantes.includes(n)) ata.participantes.push(n);
+          if (n) registrarParticipante(n);
         }
       } else if (rotulo === "pauta" && valor) {
         for (const item of valor.split(/[;•]/)) if (item.trim()) ata.pauta.push(limpar(item));
-      } else if (valor) conteudo.push(["", linha]);
+      } else if (ROTULOS_CONTEUDO.has(rotulo) && valor) conteudo.push(["", linha]);
+      else if (ROTULOS_INFORMATIVOS.has(rotulo) && valor) conteudo.push(["", valor]);
       continue;
     }
     if (secaoPauta) {
@@ -147,7 +169,7 @@ function extrair(textoBruto, referencia) {
     }
     const falante = linha.match(/^(?:\[?\d{1,2}:\d{2}(?::\d{2})?\]?\s*)?([A-ZÀ-Ú][\wÀ-ÿ'’-]+(?:\s+[A-ZÀ-Ú][\wÀ-ÿ'’-]+){0,2})(?:\s*\(\d{1,2}:\d{2}(?::\d{2})?\))?\s*:\s*(.+)$/);
     if (falante && !ROTULOS.has(semAcento(falante[1]))) {
-      if (!ata.participantes.includes(falante[1])) ata.participantes.push(falante[1]);
+      registrarParticipante(falante[1]);
       conteudo.push([falante[1], falante[2].trim()]);
     } else {
       conteudo.push(["", linha.replace(/^[-*•]\s*/, "")]);
@@ -161,28 +183,53 @@ function extrair(textoBruto, referencia) {
   }
   nomes.sort((a, b) => b.length - a.length);
   const verbos = "(?:vai|vou|precisa|deve|ficou\\s+de|fica\\s+de|tem\\s+que|ir[aá]|fica\\s+respons[aá]vel\\s+por|fico\\s+respons[aá]vel\\s+por|ficou\\s+respons[aá]vel\\s+por|se\\s+comprometeu\\s+a|comprometeu-se\\s+a)";
+  // Índice nome-normalizado -> nome, lookup O(1) por sentença: compilar
+  // um RegExp por participante a cada sentença era quadrático e
+  // congelava a aba em reunião grande.
+  const nomesPorChave = new Map();
+  const nomesPorPrimeira = new Map();
+  for (const nome of nomes) {
+    if (!nomesPorChave.has(semAcento(nome))) nomesPorChave.set(semAcento(nome), nome);
+    const primeira = semAcento(nome.split(" ")[0]);
+    if (!nomesPorPrimeira.has(primeira)) nomesPorPrimeira.set(primeira, []);
+    nomesPorPrimeira.get(primeira).push(nome);
+  }
+  const reVerboInicio = new RegExp("^(?:" + verbos + ")\\s+(.+)$", "i");
+  const reEu = new RegExp("^Eu\\s+" + verbos + "\\s+(.+)$", "i");
+  const decisaoNegadaOuPerguntada = (sentenca, plano) => {
+    if (sentenca.includes("?")) return true;
+    const posicoes = MARCAS_DECISAO.map((marca) => plano.indexOf(marca)).filter((i) => i >= 0);
+    if (!posicoes.length) return false;
+    const prefixo = plano.slice(0, Math.min(...posicoes)).replace("nao so", "").replace("nao apenas", "");
+    return /\b(nao|nunca|jamais|perguntou|perguntaram|pergunta)\b/.test(prefixo);
+  };
   for (const [falante, corpo] of conteudo) {
     const sentencas = corpo.split(/(?<=[.!?;])\s+/).map((s) => s.trim()).filter((s) => s.length >= 8);
     for (const sentenca of sentencas) {
       const plano = semAcento(sentenca);
       let m = sentenca.match(/^(?:a[cç][aã]o|tarefa|encaminhamento|to-?do)\s*[:\-]\s*(.+)$/i);
       if (m) { ata.acoes.push(montarAcao(m[1], referencia, "")); continue; }
-      const mencionado = nomes.find((nome) => sentenca.startsWith("@" + nome + " "));
+      const candidatos = sentenca.startsWith("@")
+        ? (nomesPorPrimeira.get(semAcento(sentenca.slice(1).split(/\s+/)[0])) || []) : [];
+      const mencionado = candidatos.find((nome) => sentenca.startsWith("@" + nome + " "));
       if (mencionado) {
         ata.acoes.push(montarAcao(sentenca.slice(mencionado.length + 2), referencia, mencionado));
         continue;
       }
       m = sentenca.match(/^@([\wÀ-ÿ'’-]+)\s+(.+)$/);
       if (m) { ata.acoes.push(montarAcao(m[2], referencia, m[1])); continue; }
-      if (MARCAS_PENDENCIA.some((marca) => plano.includes(marca))) {
-        ata.pendencias.push(limpar(sentenca)); continue;
-      }
-      const eu = sentenca.match(new RegExp("^Eu\\s+" + verbos + "\\s+(.+)$", "i"));
+      // Compromisso antes de pendência (espelho do Python): ação com
+      // "está pendente" na frase não perde responsável/prazo.
+      const eu = sentenca.match(reEu);
       if (eu && falante) { ata.acoes.push(montarAcao(eu[1], referencia, falante)); continue; }
       let compromisso = null;
-      for (const nome of nomes) {
-        const padrao = new RegExp("^" + nome.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s+" + verbos + "\\s+(.+)$", "i");
-        const achado = sentenca.match(padrao);
+      const tokens = [...sentenca.trim().matchAll(/\S+/g)];
+      for (const quantidade of [3, 2, 1]) {
+        if (tokens.length <= quantidade) continue;
+        const fim = tokens[quantidade - 1].index + tokens[quantidade - 1][0].length;
+        const nome = nomesPorChave.get(semAcento(sentenca.trim().slice(0, fim)));
+        if (!nome) continue;
+        const achado = sentenca.trim().slice(fim).trimStart().match(reVerboInicio);
         if (achado) { compromisso = [nome, achado[1]]; break; }
       }
       if (!compromisso) {
@@ -190,7 +237,13 @@ function extrair(textoBruto, referencia) {
         if (achado && !ROTULOS.has(semAcento(achado[1]))) compromisso = [achado[1], achado[2]];
       }
       if (compromisso) { ata.acoes.push(montarAcao(compromisso[1], referencia, compromisso[0])); continue; }
-      if (MARCAS_DECISAO.some((marca) => plano.includes(marca))) ata.decisoes.push(limpar(sentenca));
+      if (MARCAS_PENDENCIA.some((marca) => plano.includes(marca))) {
+        ata.pendencias.push(limpar(sentenca)); continue;
+      }
+      if (MARCAS_DECISAO.some((marca) => plano.includes(marca))) {
+        if (decisaoNegadaOuPerguntada(sentenca, plano)) ata.pendencias.push(limpar(sentenca));
+        else ata.decisoes.push(limpar(sentenca));
+      }
     }
   }
   const unicos = (lista, chave) => {
@@ -204,7 +257,7 @@ function extrair(textoBruto, referencia) {
   ata.pauta = unicos(ata.pauta, (i) => i);
   ata.decisoes = unicos(ata.decisoes, (i) => i);
   ata.pendencias = unicos(ata.pendencias, (i) => i);
-  ata.acoes = unicos(ata.acoes, (a) => a.descricao + "|" + a.responsavel);
+  ata.acoes = unicos(ata.acoes, (a) => a.descricao + "|" + a.responsavel + "|" + a.prazo);
   return ata;
 }
 
@@ -251,10 +304,15 @@ function ataEditada() {
     pendencias: linhasDe("pendencias"),
   };
 }
+function escaparMd(texto) {
+  // Uma linha só e controle escapado: sem imagem/link/HTML forjado no .md.
+  return String(texto).replace(/\s*\n\s*/g, " ")
+    .replace(/([\\`*_{}[\]()#+\-.!|<>~])/g, "\\$1");
+}
 function paraMarkdown(ata) {
-  const lista = (itens, vazio) => itens.length ? itens.map((i) => "- " + i) : ["- " + vazio];
-  const linhas = ["# " + ata.titulo, ""];
-  if (ata.dataIso) linhas.push("**Data:** " + dataBr(ata.dataIso), "");
+  const lista = (itens, vazio) => itens.length ? itens.map((i) => "- " + escaparMd(i)) : ["- " + vazio];
+  const linhas = ["# " + escaparMd(ata.titulo), ""];
+  if (ata.dataIso) linhas.push("**Data:** " + escaparMd(dataBr(ata.dataIso)), "");
   linhas.push("## Participantes", "", ...lista(ata.participantes, "(não identificados)"), "");
   linhas.push("## Pauta", "", ...lista(ata.pauta, "(sem pauta registrada)"), "");
   linhas.push("## Decisões", "", ...lista(ata.decisoes, "(nenhuma decisão registrada)"), "");
@@ -262,8 +320,9 @@ function paraMarkdown(ata) {
   if (ata.acoes.length) {
     linhas.push("| Ação | Responsável | Prazo |", "| --- | --- | --- |");
     for (const a of ata.acoes) {
-      linhas.push("| " + a.descricao.replace(/\|/g, "\\|") + " | " +
-        (a.responsavel || "a definir") + " | " + dataBr(a.prazo || "a definir") + " |");
+      linhas.push("| " + escaparMd(a.descricao) + " | " +
+        escaparMd(a.responsavel || "a definir") + " | " +
+        escaparMd(dataBr(a.prazo || "a definir")) + " |");
     }
   } else linhas.push("- (nenhum item de ação registrado)");
   linhas.push("", "## Pendências", "", ...lista(ata.pendencias, "(nenhuma pendência registrada)"), "");
@@ -314,10 +373,19 @@ function gerar() {
     el("nota-entrada").textContent = "Cole a transcrição antes de gerar a ata.";
     return;
   }
+  if (texto.length > LIMITE_CARACTERES || texto.split(/\r?\n/).length > LIMITE_LINHAS) {
+    el("nota-entrada").textContent = "Transcrição acima do limite de " +
+      LIMITE_CARACTERES + " caracteres / " + LIMITE_LINHAS + " linhas. Divida em partes menores.";
+    return;
+  }
+  if (texto.includes("\u0000")) {
+    el("nota-entrada").textContent = "A transcrição contém bytes nulos (arquivo binário?).";
+    return;
+  }
   let referencia = null;
   if (el("data").value) {
     const [ano, mes, dia] = el("data").value.split("-").map(Number);
-    referencia = new Date(ano, mes - 1, dia);
+    referencia = dataValida(ano, mes - 1, dia);
   }
   const ata = extrair(texto, referencia);
   if (ata.titulo && !el("titulo").value.trim()) el("titulo").value = ata.titulo;

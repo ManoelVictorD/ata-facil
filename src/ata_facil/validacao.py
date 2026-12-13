@@ -3,13 +3,31 @@
 A transcrição é entrada não confiável (pode vir de qualquer ferramenta).
 Ela é tratada sempre como DADO: nunca executada, nunca interpretada como
 HTML e nunca enviada para fora da máquina — este pacote não importa
-nenhum módulo de rede (provado em tests/test_sem_rede.py).
+nenhum módulo de rede (provado em tests/test_fuzz_sem_rede.py).
 """
 
 from __future__ import annotations
 
+import re
+
 LIMITE_CARACTERES = 200_000
 LIMITE_LINHAS = 20_000
+LIMITE_PARTICIPANTES = 1_000
+LIMITE_TITULO = 200
+
+# Controles C0 (exceto tab/quebra de linha), DEL, controles C1
+# (U+0080–U+009F), BOM, zero-width (U+200B–U+200F, U+2060) e controles
+# bidirecionais (U+202A–U+202E, U+2066–U+2069 — Trojan Source): nenhum
+# deles tem papel numa ata e todos servem para confundir parsers e
+# leitores. São removidos na borda, antes de qualquer extração.
+_RE_INVISIVEIS = re.compile(
+    "[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\ufeff\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069]"
+)
+
+
+def remover_invisiveis(texto: str) -> str:
+    """Remove controles/bidi/zero-width preservando tab e quebras de linha."""
+    return _RE_INVISIVEIS.sub("", texto)
 
 
 class EntradaInvalida(ValueError):
@@ -29,11 +47,19 @@ def validar_transcricao(texto: object) -> str:
     linhas = texto.splitlines()
     if len(linhas) > LIMITE_LINHAS:
         raise EntradaInvalida(f"Transcrição acima do limite de {LIMITE_LINHAS} linhas.")
-    # Remove caracteres de controle (exceto tab/quebra de linha) e o BOM:
-    # eles não têm papel numa ata e só servem para confundir parsers.
-    limpo = "".join(c for c in texto if c in "\n\r\t" or (ord(c) >= 32 and ord(c) != 127)).replace(
-        "\ufeff", ""
-    )
+    limpo = remover_invisiveis(texto)
     if not limpo.strip():
         raise EntradaInvalida("Transcrição vazia: cole o texto da reunião.")
+    return limpo
+
+
+def validar_titulo(titulo: object) -> str:
+    """Título validado na borda: texto, uma linha só, com teto de tamanho."""
+    if titulo is None:
+        return ""
+    if not isinstance(titulo, str):
+        raise EntradaInvalida("O título precisa ser texto.")
+    limpo = re.sub(r"\s+", " ", remover_invisiveis(titulo)).strip()
+    if len(limpo) > LIMITE_TITULO:
+        raise EntradaInvalida(f"Título acima do limite de {LIMITE_TITULO} caracteres.")
     return limpo

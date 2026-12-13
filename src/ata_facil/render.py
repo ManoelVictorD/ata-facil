@@ -1,8 +1,11 @@
 """Exportação da ata: Markdown e HTML autossuficiente (imprimir = PDF).
 
-Todo texto vindo da transcrição é escapado no HTML (html.escape) e os
-caracteres de controle de Markdown são neutralizados nos títulos: a
-transcrição é dado, nunca marcação executável.
+Todo texto vindo da transcrição é escapado no HTML (html.escape) e, no
+Markdown, TODOS os campos (título, participantes, pauta, decisões,
+pendências e células da tabela) passam por _md: quebras de linha são
+achatadas e os caracteres de controle de Markdown/HTML são escapados,
+para a transcrição não forjar estrutura, link nem imagem externa
+(tracker) na ata exportada. A transcrição é dado, nunca marcação.
 """
 
 from __future__ import annotations
@@ -27,19 +30,22 @@ def _prazo_exibicao(acao) -> str:
 
 
 def _md(texto: str) -> str:
-    return re.sub(r"([\\`*_{}[\]()#+\-.!|<>])", r"\\\1", texto)
+    # Uma linha só (sem injeção de título/estrutura) e controle escapado:
+    # sem imagem ![tracker](...), sem link, sem HTML cru no .md exportado.
+    plano = re.sub(r"\s*\n\s*", " ", str(texto))
+    return re.sub(r"([\\`*_{}[\]()#+\-.!|<>~])", r"\\\1", plano)
 
 
 def ata_para_markdown(ata: Ata) -> str:
-    linhas = [f"# {ata.titulo}", ""]
+    linhas = [f"# {_md(ata.titulo)}", ""]
     if ata.data_iso:
-        linhas += [f"**Data:** {_data_br(ata.data_iso)}", ""]
+        linhas += [f"**Data:** {_md(_data_br(ata.data_iso))}", ""]
     linhas += ["## Participantes", ""]
-    linhas += [f"- {p}" for p in ata.participantes] or ["- (não identificados)"]
+    linhas += [f"- {_md(p)}" for p in ata.participantes] or ["- (não identificados)"]
     linhas += ["", "## Pauta", ""]
-    linhas += [f"- {i.texto}" for i in ata.pauta] or ["- (sem pauta registrada)"]
+    linhas += [f"- {_md(i.texto)}" for i in ata.pauta] or ["- (sem pauta registrada)"]
     linhas += ["", "## Decisões", ""]
-    linhas += [f"- {i.texto}" for i in ata.decisoes] or ["- (nenhuma decisão registrada)"]
+    linhas += [f"- {_md(i.texto)}" for i in ata.decisoes] or ["- (nenhuma decisão registrada)"]
     linhas += ["", "## Itens de ação", ""]
     if ata.acoes:
         linhas += ["| Ação | Responsável | Prazo |", "| --- | --- | --- |"]
@@ -51,7 +57,7 @@ def ata_para_markdown(ata: Ata) -> str:
     else:
         linhas.append("- (nenhum item de ação registrado)")
     linhas += ["", "## Pendências", ""]
-    linhas += [f"- {i.texto}" for i in ata.pendencias] or ["- (nenhuma pendência registrada)"]
+    linhas += [f"- {_md(i.texto)}" for i in ata.pendencias] or ["- (nenhuma pendência registrada)"]
     linhas += [
         "",
         "---",

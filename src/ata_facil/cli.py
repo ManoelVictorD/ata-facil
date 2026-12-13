@@ -7,11 +7,12 @@ import json
 import sys
 from datetime import date
 from pathlib import Path
+from typing import TextIO
 
 from .avaliacao import avaliar
 from .extracao import extrair_ata
 from .render import ata_para_html, ata_para_markdown
-from .validacao import EntradaInvalida
+from .validacao import LIMITE_CARACTERES, EntradaInvalida
 
 
 def _data(valor: str) -> date:
@@ -19,6 +20,12 @@ def _data(valor: str) -> date:
         return date.fromisoformat(valor)
     except ValueError:
         raise argparse.ArgumentTypeError(f"data inválida: {valor!r} (use AAAA-MM-DD)") from None
+
+
+def _ler_com_teto(fluxo: TextIO) -> str:
+    """Lê no máximo LIMITE+1 caracteres: arquivo gigante é recusado pelo
+    limite sem antes ocupar a memória inteira (o +1 prova o excesso)."""
+    return fluxo.read(LIMITE_CARACTERES + 1)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -43,15 +50,15 @@ def main(argv: list[str] | None = None) -> int:
     avaliar_cmd.add_argument(
         "arquivo",
         nargs="?",
-        default="examples/avaliacao.json",
-        help="caminho do conjunto dourado",
+        default=None,
+        help="caminho do conjunto dourado (omitir = conjunto embutido no pacote)",
     )
 
     args = parser.parse_args(argv)
     try:
         if args.comando == "avaliar":
-            caminho = Path(args.arquivo)
-            if not caminho.is_file():
+            caminho = Path(args.arquivo) if args.arquivo else None
+            if caminho is not None and not caminho.is_file():
                 print(f"Erro: conjunto dourado não encontrado: {caminho}", file=sys.stderr)
                 return 2
             ok, total, falhas = avaliar(caminho)
@@ -65,9 +72,10 @@ def main(argv: list[str] | None = None) -> int:
             if caminho.suffix.lower() not in (".txt", ".md", ".markdown"):
                 print("Erro: use arquivo .txt ou .md com a transcrição.", file=sys.stderr)
                 return 2
-            texto = caminho.read_text(encoding="utf-8", errors="strict")
+            with caminho.open(encoding="utf-8", errors="strict") as arquivo:
+                texto = _ler_com_teto(arquivo)
         else:
-            texto = sys.stdin.read()
+            texto = _ler_com_teto(sys.stdin)
         ata = extrair_ata(texto, titulo=args.titulo, data_reuniao=args.data)
         if args.formato == "html":
             saida = ata_para_html(ata)
@@ -87,7 +95,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Erro: {erro}", file=sys.stderr)
         return 2
     except (OSError, UnicodeDecodeError):
-        print("Erro: não foi possível ler a transcrição (arquivo ou codificação).", file=sys.stderr)
+        print(
+            "Erro: não foi possível ler ou escrever o arquivo (caminho ou codificação).",
+            file=sys.stderr,
+        )
         return 2
 
 

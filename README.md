@@ -39,7 +39,7 @@ pip install .            # ou: uv sync --extra dev
 ata-facil gerar examples/transcricao-exemplo.txt --data 2026-12-10 -o ata.md
 ata-facil gerar reuniao.txt --formato html -o ata.html   # abrir e imprimir = PDF
 cat reuniao.txt | ata-facil gerar --formato json
-ata-facil avaliar        # conjunto dourado: 4/4 casos
+ata-facil avaliar        # conjunto dourado embutido: 5/5 casos
 ```
 
 ## O que a extração reconhece
@@ -71,7 +71,9 @@ linha da transcrição de onde saiu, para conferir antes de exportar.
   responsável, sem prazo, nenhuma decisão reconhecida).
 - **Prazo relativo precisa da data da reunião** (`--data` ou cabeçalho
   `Data:`). Sem ela, o prazo fica como texto original, sem data inventada.
-- Limites de entrada: 200.000 caracteres / 20.000 linhas por transcrição.
+- Limites de entrada: 200.000 caracteres / 20.000 linhas / 1.000
+  participantes por transcrição (leitura com teto: arquivo gigante é
+  recusado sem ocupar a memória).
 
 ## Privacidade e segurança
 
@@ -89,7 +91,8 @@ linha da transcrição de onde saiu, para conferir antes de exportar.
 
 ```
 src/ata_facil/   extracao.py (regras) · prazos.py · render.py (MD/HTML)
-                 validacao.py · avaliacao.py (conjunto dourado) · cli.py
+                 validacao.py · avaliacao.py + avaliacao.json (conjunto
+                 dourado embutido) · cli.py
 docs/            demo do GitHub Pages (mesma extração em JS puro)
 examples/        transcrição de exemplo (fictícia) + avaliacao.json
 tests/           extração, prazos, render/CLI, fuzz e prova de zero rede
@@ -104,6 +107,16 @@ uv run ruff check src tests && uv run ruff format --check src tests
 ```
 
 - **Canary token (A49):** tripwire de detecção — https://canarytokens.com/traffic/027caxcgiz9wo792umqxm775p/contact.php — se alguém acessar essa URL, um alerta vai para o e-mail de monitoramento do mantenedor. Tipo URL, nunca credencial; a URL nunca é acessada por nós.
+
+## Próximos passos / Roadmap
+
+- Upload/arrastar arquivo `.txt`/`.md` na demo (hoje é colar o texto).
+- Rótulos visíveis nos campos editáveis de ação na demo (hoje o rótulo
+  fica no placeholder/`aria-label`).
+- Mais casos no conjunto dourado a partir de transcrições reais
+  anonimizadas (formatos de outros gravadores e ferramentas locais).
+- Leitura real de console da demo no CI (hoje a trava A39 é por grep
+  com auto-teste; a meta é navegador headless gratuito).
 
 ## Licença
 

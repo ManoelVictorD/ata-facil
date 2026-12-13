@@ -9,11 +9,16 @@ reconhece NÃO é inventado — fica fora e a revisão editável completa.
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import date, datetime
 
 from .modelos import Ata, ItemAcao, ItemExtraido
 from .prazos import resolver_prazo, sem_acento
-from .validacao import validar_transcricao
+from .validacao import (
+    LIMITE_PARTICIPANTES,
+    EntradaInvalida,
+    validar_titulo,
+    validar_transcricao,
+)
 
 ROTULOS = {
     "titulo",
@@ -96,10 +101,21 @@ _RE_RESP_SEGMENTO = re.compile(
     r"respons[aá]vel\s*[:\-]?\s*([A-ZÀ-Ú][\wÀ-ÿ'’-]+(?:\s+[A-ZÀ-Ú][\wÀ-ÿ'’-]+){0,2})",
     re.IGNORECASE,
 )
-_RE_PRAZO_SEGMENTO = re.compile(r"prazo\s*[:\-]\s*([^;|—–-]+)", re.IGNORECASE)
+# O segmento de prazo aceita hífen interno (20-12-2026, sexta-feira):
+# as formas conhecidas vêm primeiro; o genérico para no hífen separador.
+_RE_PRAZO_SEGMENTO = re.compile(
+    r"prazo\s*[:\-]\s*("
+    r"\d{1,2}[-/]\d{1,2}(?:[-/](?:\d{4}|\d{2}))?|"
+    r"\d{1,2}\s+de\s+[a-zç]+(?:\s+de\s+\d{4})?|"
+    r"(?:segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo)(?:-feira)?|"
+    r"depois\s+de\s+amanh[aã]|amanh[aã]|hoje|em\s+\d{1,3}\s+dias?|"
+    r"o\s+fim\s+do\s+m[eê]s|fim\s+do\s+m[eê]s|a\s+pr[oó]xima\s+semana|"
+    r"pr[oó]xima\s+semana|[^;|—–-]+)",
+    re.IGNORECASE,
+)
 _RE_PRAZO_ATE = re.compile(
     r"\bat[eé]\s+(?:o\s+dia\s+|a\s+|o\s+)?"
-    r"(\d{1,2}/\d{1,2}(?:/\d{2,4})?|\d{1,2}\s+de\s+[a-zç]+(?:\s+de\s+\d{4})?|"
+    r"(\d{1,2}[-/]\d{1,2}(?:[-/](?:\d{4}|\d{2}))?|\d{1,2}\s+de\s+[a-zç]+(?:\s+de\s+\d{4})?|"
     r"amanh[aã]|depois\s+de\s+amanh[aã]|hoje|"
     r"(?:segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo)(?:-feira)?|"
     r"o\s+fim\s+do\s+m[eê]s|fim\s+do\s+m[eê]s|a\s+pr[oó]xima\s+semana|"
@@ -112,6 +128,32 @@ _VERBOS_COMPROMISSO = (
     r"fica\s+respons[aá]vel\s+por|fico\s+respons[aá]vel\s+por|ficou\s+respons[aá]vel\s+por|"
     r"se\s+comprometeu\s+a|comprometeu-se\s+a)"
 )
+
+_RE_EU = re.compile(rf"^Eu\s+{_VERBOS_COMPROMISSO}\s+(.+)$", re.IGNORECASE)
+_RE_VERBO_INICIO = re.compile(rf"^(?:{_VERBOS_COMPROMISSO})\s+(.+)$", re.IGNORECASE)
+_RE_TOKEN = re.compile(r"\S+")
+_RE_COMPROMISSO_GENERICO = re.compile(
+    r"^([A-ZÀ-Ú][\wÀ-ÿ'’-]+(?:\s+[A-ZÀ-Ú][\wÀ-ÿ'’-]+)?)\s+"
+    r"(?:ficou\s+de|fica\s+respons[aá]vel\s+por|ficou\s+respons[aá]vel\s+por|"
+    r"se\s+comprometeu\s+a)\s+(.+)$"
+)
+# Rótulos informativos: o valor é conteúdo da reunião, não cabeçalho a
+# descartar — decisão dita sob "Resumo:"/"Nota:" não pode sumir.
+_ROTULOS_INFORMATIVOS = {"nota", "observacao", "assunto", "tema", "resumo"}
+# Negação/pergunta ANTES da marca de decisão inverte o fato: "não foi
+# aprovado" e "perguntou se foi aprovado" não são decisões. Negação
+# depois da marca ("decidimos não adotar X") é decisão de verdade.
+_RE_NEGACAO_ANTES = re.compile(r"\b(nao|nunca|jamais|perguntou|perguntaram|pergunta)\b")
+
+
+def _decisao_negada_ou_perguntada(sentenca: str, plano: str) -> bool:
+    if "?" in sentenca:
+        return True
+    posicoes = [plano.find(marca) for marca in _MARCAS_DECISAO if marca in plano]
+    if not posicoes:
+        return False
+    prefixo = plano[: min(posicoes)].replace("nao so", "").replace("nao apenas", "")
+    return bool(_RE_NEGACAO_ANTES.search(prefixo))
 
 
 def _sentencas(texto: str) -> list[str]:
@@ -158,6 +200,7 @@ def _montar_acao(
 ) -> ItemAcao:
     texto, prazo_texto, prazo_iso = _extrair_prazo(bruto, referencia)
     texto, responsavel = _extrair_responsavel(texto)
+    texto = re.sub(r",?\s*(?:está|esta|ficou)\s+pendente\.?$", "", texto, flags=re.IGNORECASE)
     texto = re.sub(r"[\s;|—–-]+$", "", texto).strip(" ;|—–-")
     return ItemAcao(
         descricao=_limpar(texto),
@@ -178,20 +221,37 @@ def _nomes_conhecidos(participantes: list[str]) -> list[str]:
     return sorted(nomes, key=len, reverse=True)
 
 
-def _acao_por_compromisso(sentenca: str, participantes: list[str]) -> tuple[str, str] | None:
+def _nomes_por_chave(nomes: list[str]) -> dict[str, str]:
+    """Índice nome-normalizado -> nome, para lookup O(1) por sentença.
+
+    Compilar um regex por participante (e testar todos a cada sentença)
+    era quadrático: reunião grande travava a extração dentro do limite
+    declarado de 200 mil caracteres. Agora a sentença só confere os
+    prefixos de 1–3 palavras contra este dicionário.
+    """
+    indice: dict[str, str] = {}
+    for nome in nomes:  # ordenado do mais longo para o mais curto
+        indice.setdefault(sem_acento(nome), nome)
+    return indice
+
+
+def _acao_por_compromisso(sentenca: str, nomes_por_chave: dict[str, str]) -> tuple[str, str] | None:
     """'Ana vai enviar o relatório' -> (responsável, descrição)."""
-    for nome in _nomes_conhecidos(participantes):
-        padrao = re.compile(rf"^{re.escape(nome)}\s+{_VERBOS_COMPROMISSO}\s+(.+)$", re.IGNORECASE)
-        m = padrao.match(sentenca.strip())
+    texto = sentenca.strip()
+    tokens = list(_RE_TOKEN.finditer(texto))
+    for quantidade in (3, 2, 1):
+        if len(tokens) <= quantidade:
+            continue
+        candidato = texto[: tokens[quantidade - 1].end()]
+        nome = nomes_por_chave.get(sem_acento(candidato))
+        if nome is None:
+            continue
+        resto = texto[tokens[quantidade - 1].end() :].lstrip()
+        m = _RE_VERBO_INICIO.match(resto)
         if m:
             return nome, m.group(1)
     # Nome capitalizado fora da lista, só com verbo forte de compromisso.
-    m = re.match(
-        r"^([A-ZÀ-Ú][\wÀ-ÿ'’-]+(?:\s+[A-ZÀ-Ú][\wÀ-ÿ'’-]+)?)\s+"
-        r"(?:ficou\s+de|fica\s+respons[aá]vel\s+por|ficou\s+respons[aá]vel\s+por|"
-        r"se\s+comprometeu\s+a)\s+(.+)$",
-        sentenca.strip(),
-    )
+    m = _RE_COMPROMISSO_GENERICO.match(texto)
     if m and sem_acento(m.group(1)) not in ROTULOS:
         return m.group(1), m.group(2)
     return None
@@ -203,10 +263,27 @@ def extrair_ata(
     data_reuniao: date | None = None,
 ) -> Ata:
     texto = validar_transcricao(transcricao)
-    ata = Ata(titulo=titulo.strip() or "Ata de reunião")
+    titulo_limpo = validar_titulo(titulo)
+    if isinstance(data_reuniao, datetime):
+        data_reuniao = data_reuniao.date()
+    if data_reuniao is not None and not isinstance(data_reuniao, date):
+        raise EntradaInvalida("A data da reunião precisa ser uma data (AAAA-MM-DD).")
+    ata = Ata(titulo=titulo_limpo or "Ata de reunião")
     if data_reuniao:
         ata.data_iso = data_reuniao.isoformat()
     referencia = data_reuniao
+    vistos_participantes: set[str] = set()
+    participantes_truncados = False
+
+    def registrar_participante(nome: str) -> None:
+        nonlocal participantes_truncados
+        if nome in vistos_participantes:
+            return
+        if len(ata.participantes) >= LIMITE_PARTICIPANTES:
+            participantes_truncados = True
+            return
+        vistos_participantes.add(nome)
+        ata.participantes.append(nome)
 
     linhas = texto.splitlines()
     # 1ª passada: cabeçalhos e falantes (participantes alimentam as ações).
@@ -222,8 +299,8 @@ def extrair_ata(
         if cab and rotulo in ROTULOS:
             valor = cab.group(2).strip()
             secao_pauta = rotulo == "pauta"
-            if rotulo == "titulo" and valor and not titulo:
-                ata.titulo = valor
+            if rotulo == "titulo" and valor and not titulo_limpo:
+                ata.titulo = validar_titulo(valor) or ata.titulo
             elif rotulo == "data" and valor:
                 m = _RE_DATA_CAB.search(valor)
                 if m and referencia is None:
@@ -235,8 +312,8 @@ def extrair_ata(
             elif rotulo in ("participantes", "presentes") and valor:
                 for nome in re.split(r"[,;]|\s+e\s+", valor):
                     nome = nome.strip(" .")
-                    if nome and nome not in ata.participantes:
-                        ata.participantes.append(nome)
+                    if nome:
+                        registrar_participante(nome)
             elif rotulo == "pauta" and valor:
                 for item in re.split(r"[;•]", valor):
                     item = item.strip(" .")
@@ -258,6 +335,8 @@ def extrair_ata(
                 and valor
             ):
                 conteudo.append((numero, "", linha))
+            elif rotulo in _ROTULOS_INFORMATIVOS and valor:
+                conteudo.append((numero, "", valor))
             continue
         if secao_pauta:
             bullet = _RE_BULLET.match(bruta)
@@ -268,13 +347,19 @@ def extrair_ata(
         falante = _RE_FALANTE.match(linha)
         if falante and sem_acento(falante.group(1)) not in ROTULOS:
             nome = falante.group(1).strip()
-            if nome not in ata.participantes:
-                ata.participantes.append(nome)
+            registrar_participante(nome)
             conteudo.append((numero, nome, falante.group(2).strip()))
         else:
             conteudo.append((numero, "", linha.lstrip("-*• ").strip()))
 
     # 2ª passada: decisões, ações e pendências sentença a sentença.
+    # Nomes conhecidos e padrões de compromisso são montados UMA vez
+    # (não por sentença) — ver _nomes_por_chave.
+    nomes_conhecidos = _nomes_conhecidos(ata.participantes)
+    nomes_por_chave = _nomes_por_chave(nomes_conhecidos)
+    nomes_por_primeira: dict[str, list[str]] = {}
+    for nome in nomes_conhecidos:
+        nomes_por_primeira.setdefault(sem_acento(nome.split()[0]), []).append(nome)
     for numero, falante, corpo in conteudo:
         for sentenca in _sentencas(corpo):
             plano = sem_acento(sentenca)
@@ -283,14 +368,18 @@ def extrair_ata(
             if explicita:
                 ata.acoes.append(_montar_acao(explicita.group(1), numero, referencia))
                 continue
-            mencionado = next(
-                (
-                    nome
-                    for nome in _nomes_conhecidos(ata.participantes)
-                    if sentenca.startswith("@" + nome + " ")
-                ),
-                None,
-            )
+            mencionado = None
+            if sentenca.startswith("@"):
+                resto = sentenca[1:]
+                primeira = sem_acento(resto.split(maxsplit=1)[0]) if resto.split() else ""
+                mencionado = next(
+                    (
+                        nome
+                        for nome in nomes_por_primeira.get(primeira, [])
+                        if sentenca.startswith("@" + nome + " ")
+                    ),
+                    None,
+                )
             if mencionado:
                 ata.acoes.append(
                     _montar_acao(sentenca[len(mencionado) + 2 :], numero, referencia, mencionado)
@@ -299,22 +388,35 @@ def extrair_ata(
             if mencao:
                 ata.acoes.append(_montar_acao(mencao.group(2), numero, referencia, mencao.group(1)))
                 continue
-            if any(marca in plano for marca in _MARCAS_PENDENCIA):
-                ata.pendencias.append(ItemExtraido(_limpar(sentenca), numero))
-                continue
-            eu = re.match(rf"^Eu\s+{_VERBOS_COMPROMISSO}\s+(.+)$", sentenca.strip(), re.IGNORECASE)
+            # Compromisso antes de pendência: "Ana vai enviar até amanhã,
+            # está pendente" é ação com responsável e prazo — registrar
+            # só como pendência perdia os dois campos estruturados.
+            eu = _RE_EU.match(sentenca.strip())
             if eu and falante:
                 ata.acoes.append(_montar_acao(eu.group(1), numero, referencia, falante))
                 continue
-            compromisso = _acao_por_compromisso(sentenca, ata.participantes)
+            compromisso = _acao_por_compromisso(sentenca, nomes_por_chave)
             if compromisso:
                 responsavel, descricao = compromisso
                 ata.acoes.append(_montar_acao(descricao, numero, referencia, responsavel))
                 continue
+            if any(marca in plano for marca in _MARCAS_PENDENCIA):
+                ata.pendencias.append(ItemExtraido(_limpar(sentenca), numero))
+                continue
             if any(marca in plano for marca in _MARCAS_DECISAO):
-                ata.decisoes.append(ItemExtraido(_limpar(sentenca), numero))
+                if _decisao_negada_ou_perguntada(sentenca, plano):
+                    # Negação/pergunta não é decisão: fica visível como
+                    # pendência para a revisão, nunca invertida na ata.
+                    ata.pendencias.append(ItemExtraido(_limpar(sentenca), numero))
+                else:
+                    ata.decisoes.append(ItemExtraido(_limpar(sentenca), numero))
 
     _deduplicar(ata)
+    if participantes_truncados:
+        ata.avisos.append(
+            f"Participantes acima do limite de {LIMITE_PARTICIPANTES}: "
+            "a lista foi truncada, confira na revisão."
+        )
     if not ata.participantes:
         ata.avisos.append("Nenhum participante identificado: confira e complete na revisão.")
     sem_resp = sum(1 for a in ata.acoes if not a.responsavel)
@@ -342,4 +444,7 @@ def _deduplicar(ata: Ata) -> None:
     ata.pauta = unicos(ata.pauta, lambda i: i.texto)
     ata.decisoes = unicos(ata.decisoes, lambda i: i.texto)
     ata.pendencias = unicos(ata.pendencias, lambda i: i.texto)
-    ata.acoes = unicos(ata.acoes, lambda a: a.descricao + "|" + a.responsavel)
+    ata.acoes = unicos(
+        ata.acoes,
+        lambda a: a.descricao + "|" + a.responsavel + "|" + (a.prazo_iso or a.prazo_texto),
+    )

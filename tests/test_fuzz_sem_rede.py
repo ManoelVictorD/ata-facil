@@ -1,5 +1,10 @@
-"""Fuzz na transcrição colada (XSS, tamanho, lixo) + prova de zero rede."""
+"""Fuzz na transcrição colada (XSS, tamanho, lixo) + prova de zero rede.
 
+ATA_FUZZ_ENTRADAS amplia a contagem (workflow fuzz.yml roda 5.000;
+o CI comum fica em 500 para continuar rápido).
+"""
+
+import os
 import random
 import re
 import string
@@ -15,10 +20,10 @@ REF = date(2026, 12, 10)
 RAIZ = Path(__file__).resolve().parents[1]
 
 
-def test_fuzz_500_entradas_nunca_quebra():
+def test_fuzz_entradas_nunca_quebra():
     rng = random.Random(20261213)
     alfabeto = string.printable + "áéíóúçãõ<>/\\\"'scriptalert():;|—@"
-    for _ in range(500):
+    for _ in range(int(os.environ.get("ATA_FUZZ_ENTRADAS", "500"))):
         tamanho = rng.randint(1, 2000)
         texto = "".join(rng.choice(alfabeto) for _ in range(tamanho))
         if "\x00" in texto or not texto.strip():

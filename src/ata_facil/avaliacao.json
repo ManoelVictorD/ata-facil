@@ -1,0 +1,116 @@
+[
+  {
+    "data_reuniao": "2026-12-10",
+    "esperado": {
+      "acoes": [
+        {
+          "descricao_contem": "enviar o relatório",
+          "prazo_iso": "2026-12-17",
+          "responsavel": "Ana"
+        }
+      ],
+      "decisoes_contem": [
+        "orçamento será mantido"
+      ],
+      "participantes_contem": [
+        "Ana Silva",
+        "Bruno Costa",
+        "Carla Mendes"
+      ],
+      "pauta_contem": [
+        "Orçamento",
+        "Contratação"
+      ],
+      "pendencias_contem": [
+        "festa ainda não foi decidida"
+      ]
+    },
+    "nome": "reuniao-planejamento",
+    "transcricao": "Título: Planejamento\nParticipantes: Ana Silva, Bruno Costa, Carla Mendes\nPauta:\n- Orçamento\n- Contratação\nAna Silva: Ficou decidido que o orçamento será mantido.\nBruno Costa: Ana vai enviar o relatório até 17/12/2026.\nCarla Mendes: A festa ainda não foi decidida.\n"
+  },
+  {
+    "data_reuniao": "2026-12-10",
+    "esperado": {
+      "acoes": [
+        {
+          "descricao_contem": "revisar o contrato",
+          "prazo_iso": "2026-12-20",
+          "responsavel": "Bruno Costa"
+        },
+        {
+          "descricao_contem": "consolidar os números",
+          "prazo_iso": "2026-12-11",
+          "responsavel": "Ana Silva"
+        }
+      ],
+      "decisoes_contem": [
+        "calendário de janeiro"
+      ]
+    },
+    "nome": "acao-explicita-e-mencao",
+    "transcricao": "Participantes: Ana Silva, Bruno Costa\nAna Silva: Ação: revisar o contrato — responsável: Bruno Costa — prazo: 20 de dezembro\nBruno Costa: @Ana Silva consolidar os números até amanhã.\nAna Silva: Foi aprovado o calendário de janeiro.\n"
+  },
+  {
+    "data_reuniao": "2026-12-10",
+    "esperado": {
+      "acoes": [
+        {
+          "descricao_contem": "preparar a apresentação",
+          "prazo_iso": "2026-12-11",
+          "responsavel": "Marina"
+        },
+        {
+          "descricao_contem": "revisar os dados",
+          "prazo_iso": "2026-12-13",
+          "responsavel": "Pedro"
+        }
+      ],
+      "decisoes_contem": [
+        "relatório semanal"
+      ],
+      "participantes_contem": [
+        "Marina Lopes",
+        "Pedro Alves"
+      ],
+      "pendencias_contem": [
+        "aguardando proposta"
+      ]
+    },
+    "nome": "falantes-e-prazos-relativos",
+    "transcricao": "[00:01] Marina Lopes: Decidimos adotar o relatório semanal.\n[00:02] Pedro Alves: Marina ficou de preparar a apresentação até sexta-feira.\n[00:03] Marina Lopes: Pedro vai revisar os dados em 3 dias.\n[00:04] Pedro Alves: O fornecedor novo está em aberto, aguardando proposta.\n"
+  },
+  {
+    "data_reuniao": "2026-12-10",
+    "esperado": {
+      "participantes_contem": [
+        "Ana Silva"
+      ]
+    },
+    "nome": "sem-inventar",
+    "transcricao": "Participantes: Ana Silva\nAna Silva: Hoje o tempo está bom e o café estava ótimo.\nAna Silva: O sistema vai passar por manutenção no fim de semana.\n"
+  },
+  {
+    "nome": "negacao-e-pergunta-nao-sao-decisao",
+    "data_reuniao": "2026-12-10",
+    "transcricao": "Participantes: Ana Silva, Bruno Costa\nAna Silva: Não foi aprovado o orçamento de viagens.\nBruno Costa: Nunca acordamos esse desconto com o fornecedor.\nAna Silva: O cliente perguntou se foi aprovado o contrato novo.\nBruno Costa: Decidimos não adotar a ferramenta cara.\n",
+    "esperado": {
+      "participantes_contem": [
+        "Ana Silva",
+        "Bruno Costa"
+      ],
+      "decisoes_contem": [
+        "não adotar a ferramenta cara"
+      ],
+      "decisoes_ausentes": [
+        "orçamento de viagens",
+        "desconto",
+        "contrato novo"
+      ],
+      "pendencias_contem": [
+        "Não foi aprovado",
+        "Nunca acordamos",
+        "perguntou se foi aprovado"
+      ]
+    }
+  }
+]

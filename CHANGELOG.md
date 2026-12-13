@@ -4,6 +4,31 @@ Todas as mudanças relevantes deste projeto são registradas aqui.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Corrigido (auditoria 13/12/2026)
+
+- Desempenho: extração linear no nº de participantes (índice por nome,
+  sem compilar regex por sentença) no Python e na demo; teto de 1.000
+  participantes e teste de desempenho.
+- Trava de CI de script inline que nunca disparava (`grep -E -P`
+  conflitante) corrigida, com auto-teste da trava.
+- Injeção de Markdown fora da tabela: todos os campos escapados e
+  achatados, no Python e na demo.
+- Negação/pergunta não viram mais "decisão" (viram pendência visível);
+  caso novo no conjunto dourado (5/5, agora embutido no pacote —
+  `ata-facil avaliar` funciona instalado).
+- Demo não inventa mais data inválida (31/02, mês 13) nem diverge do
+  Python em rótulos informativos, dedup com prazo e prazo com hífen.
+- CLI lê arquivo/stdin com teto; `avaliar` valida o schema do JSON e
+  recusa com erro genérico, sem traceback.
+- Prazos: overflow de ano 9999 e ano de 3 dígitos não inventam data.
+- Validação remove controles C1, bidi e zero-width; título e data da
+  reunião validados na borda.
+- CI: Semgrep, pre-commit e fuzz dedicado; CodeQL também no JS da
+  demo; Dependabot com cooldown; instalações pinadas (pipx/versão
+  exata, Socket sobre lockfile com hashes); permissões mínimas.
+
 ## [1.0.0] — 2026-12-13
 
 ### Adicionado

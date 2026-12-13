@@ -29,11 +29,11 @@
 | Ameaça | Mitigação |
 | --- | --- |
 | XSS via transcrição (payload colado executa na demo ou no HTML exportado) | Demo só usa `value`/`textContent`, nunca `innerHTML` com dado do usuário; HTML exportado com `html.escape` em todo campo e CSP `default-src 'none'`; fuzz + variantes de payload em teste |
-| DoS por entrada gigante | Limites de 200.000 caracteres e 20.000 linhas; binário (byte nulo) recusado; controles removidos |
-| Injeção em Markdown (quebrar tabela/estrutura da ata) | Caracteres de controle de Markdown escapados nas células da tabela |
-| Ata inventada (extração alucina decisão/responsável) | Regras determinísticas sem modelo de linguagem; item guarda a linha de origem; revisão humana obrigatória no fluxo; avisos do que faltou; conjunto dourado no CI |
+| DoS por entrada gigante ou reunião enorme | Limites de 200.000 caracteres, 20.000 linhas e 1.000 participantes; leitura de arquivo/stdin com teto (recusa sem carregar tudo na memória); extração linear no nº de participantes (índice por nome, sem regex por sentença — teste de desempenho com teto); binário (byte nulo) recusado; controles C0/C1, bidi e zero-width removidos |
+| Injeção em Markdown (quebrar estrutura, forjar link/imagem tracker na ata exportada) | TODOS os campos do Markdown escapados e achatados para uma linha (título, participantes, pauta, decisões, pendências e tabela), no Python e na demo; payload de teste cobre imagem externa, `javascript:` e HTML cru |
+| Ata inventada ou invertida (extração alucina decisão/responsável) | Regras determinísticas sem modelo de linguagem; guarda de negação/pergunta ("não foi aprovado", "perguntou se foi aprovado" viram pendência, nunca decisão); compromisso com "está pendente" continua ação com responsável/prazo; item guarda a linha de origem; revisão humana obrigatória no fluxo; avisos do que faltou; conjunto dourado no CI |
 | Segredo vazado no repositório | Gitleaks histórico completo + trava de configuração, TruffleHog verificado, secret scanning + push protection, pre-commit |
-| Cadeia de suprimentos | `uv.lock`, pip-audit, Trivy, Socket Firewall, Dependabot, Actions por SHA + `actions.lock`, zizmor, Scorecard, Dependency Review |
+| Cadeia de suprimentos | `uv.lock`, pip-audit, Trivy, Socket Firewall sobre o lockfile congelado com hashes, Dependabot com cooldown de 7 dias, Actions por SHA (inclusive setup-trivy) + `actions.lock`, ferramentas de CI por versão exata via pipx, zizmor, Scorecard, Dependency Review, Semgrep e CodeQL (Python + JS da demo), pre-commit e fuzz dedicado em CI |
 | Site publicado vulnerável | ZAP DAST semanal, `security.txt`, console silencioso verificado, frame-buster (Pages não permite header), CSP sem `frame-ancestors` em meta |
 | Clickjacking da demo | Frame-buster em JS (compensação documentada: GitHub Pages não permite `X-Frame-Options` por header) |
 
