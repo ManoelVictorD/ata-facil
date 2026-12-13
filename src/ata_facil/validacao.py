@@ -20,8 +20,19 @@ LIMITE_TITULO = 200
 # bidirecionais (U+202A–U+202E, U+2066–U+2069 — Trojan Source): nenhum
 # deles tem papel numa ata e todos servem para confundir parsers e
 # leitores. São removidos na borda, antes de qualquer extração.
+_FAIXAS_INVISIVEIS = [
+    (0x00, 0x08),
+    (0x0B, 0x0C),
+    (0x0E, 0x1F),
+    (0x7F, 0x9F),
+    (0x200B, 0x200F),
+    (0x202A, 0x202E),
+    (0x2060, 0x2060),
+    (0x2066, 0x2069),
+    (0xFEFF, 0xFEFF),
+]
 _RE_INVISIVEIS = re.compile(
-    "[\x00-\x08\x0b\x0c\x0e\x0f\x10-\x1f\x7f\x80-\x9f\ufeff\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069]"
+    "[" + "".join(f"{chr(a)}-{chr(b)}" if a < b else chr(a) for a, b in _FAIXAS_INVISIVEIS) + "]"
 )
 
 

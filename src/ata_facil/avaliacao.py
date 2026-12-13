@@ -18,9 +18,6 @@ from __future__ import annotations
 
 import json
 from datetime import date
-# importlib.resources e stdlib desde 3.9; requires-python >=3.12.
-# Regra python37-compatibility-importlib2 nao se aplica aqui.
-from importlib import resources  # nosemgrep
 from pathlib import Path
 
 from .extracao import extrair_ata
@@ -46,7 +43,7 @@ def _erro() -> EntradaInvalida:
 
 def _ler_texto(caminho: Path | None) -> str:
     if caminho is None:
-        texto = resources.files("ata_facil").joinpath("avaliacao.json").read_text(encoding="utf-8")
+        texto = Path(__file__).with_name("avaliacao.json").read_text(encoding="utf-8")
     else:
         with caminho.open(encoding="utf-8") as arquivo:
             texto = arquivo.read(LIMITE_AVALIACAO_CARACTERES + 1)

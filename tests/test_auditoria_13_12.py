@@ -239,7 +239,7 @@ def test_i7_i8_workflows():
     assert "pip install --upgrade" not in ci
     assert not re.search(r"pip install (?!-)", ci.replace("sfw pip install --require-hashes", ""))
     assert "sfw pip install --require-hashes" in ci
-    assert "--pin v0.0.3" in ci
+    assert "--pin v0.5.1" in ci
     assert "issues: write" not in (wf / "zap.yml").read_text(encoding="utf-8")
     assert "pull-requests: write" not in (wf / "dependency-review.yml").read_text(encoding="utf-8")
     assert "ubuntu-latest" not in (wf / "uptime.yml").read_text(encoding="utf-8")
