@@ -72,9 +72,7 @@ def test_extracao_no_teto_de_entrada_sem_explosao_de_tempo():
 
     from ata_facil import extrair_ata
 
-    linhas = [
-        "Participantes: " + ", ".join(f"Pessoa{i} Silva{i}" for i in range(200))
-    ]
+    linhas = ["Participantes: " + ", ".join(f"Pessoa{i} Silva{i}" for i in range(200))]
     i = 0
     while sum(len(linha) + 1 for linha in linhas) < 195_000:
         linhas.append(
