@@ -234,6 +234,12 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      # Node 24 pinado: o console-check usa o WebSocket nativo (CDP) sem
+      # dependência nova; o node do runner não é pinado (A32/A39).
+      - name: Setup Node.js 24.24.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
       - name: Trava A39 e prova de zero chamada externa na demo
         run: |
           # frame-ancestors só vale por header; na meta CSP gera mensagem
@@ -253,7 +259,25 @@ jobs:
           if grep -qE '\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b' docs/app.js; then echo "ERRO: API de rede na demo"; exit 1; fi
           if grep -rqE '^\s*(import|from)\s+(socket|urllib|http\.client|requests|httpx|aiohttp)\b' src/; then echo "ERRO: import de rede no núcleo Python"; exit 1; fi
           node --check docs/app.js
-          echo "A39 OK: sem frame-ancestors, sem console.*, sem rede (CSP connect-src 'none')"
+          node --check docs/frame-buster.js
+          node --check scripts/console-check.mjs
+          echo "A39 (grep) OK: sem frame-ancestors, sem console.*, sem rede (CSP connect-src 'none')"
+      # A39 de verdade (auditoria 14/12/2026): grep estático não lê o
+      # console. Serve docs/ localmente e abre a demo no Chrome
+      # pré-instalado do runner via CDP (scripts/console-check.mjs, sem
+      # dependência nova), falhando com qualquer mensagem de console,
+      # exceção ou entrada Log (CSP/rede). Sem Chrome, exit 2 claro.
+      - name: Console silencioso real via CDP (A39)
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory docs > /tmp/ata-docs-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            curl -fsS -o /dev/null http://127.0.0.1:4173/ && break
+            sleep 1
+          done
+          curl -fsS -o /dev/null http://127.0.0.1:4173/
+          node scripts/console-check.mjs --url http://127.0.0.1:4173/
 
   semgrep:
     name: Semgrep (SAST)
