@@ -28,6 +28,7 @@ dev = [
     "ruff>=0.17,<1",
     "pip-audit>=2.10,<3",
     "bandit>=1.9,<2",
+    "coverage==7.18.0",
 ]
 
 [project.scripts]
@@ -53,3 +54,13 @@ addopts = "-q"
 
 [tool.bandit]
 exclude_dirs = ["tests"]
+
+# Elevação onda 12 (16/12/2026, piso A82): coverage medido 98% —
+# fail_under 96 é o ratchet bloqueante no CI (meta 98+).
+[tool.coverage.run]
+source = ["src/ata_facil"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 96
+show_missing = true

@@ -1,0 +1,10 @@
+{
+  "paths": [
+    "src/ata_facil",
+    "docs/app.js",
+    "docs/index.html",
+    "docs/styles.css"
+  ],
+  "maxBytes": 92068,
+  "nota": "medido 80059 bytes em 16/12/2026 +15% ratchet; meta: reduzir"
+}

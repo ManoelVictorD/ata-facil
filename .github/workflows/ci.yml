@@ -36,7 +36,10 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
           uv sync --frozen --extra dev
       - name: Rodar testes
-        run: uv run pytest
+        run: |
+          uv run coverage run -m pytest
+          uv run coverage report
+          python3 scripts/perf_budget.py
 
   lint:
     name: Lint e SAST local (ruff + bandit)

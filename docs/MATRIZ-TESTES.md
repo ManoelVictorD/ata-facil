@@ -48,3 +48,21 @@ nomeado com dono e prazo. Camada com GAP não é conformidade declarada.
 | Firmware/HIL | N/A | sem firmware/hardware |
 
 GAPs abertos nesta data (dono Pôti, prazo 2026-12-21): E2E/UI, Acessibilidade, Visual/regressão, Performance, Carga, Estresse, Soak, Spike, Pentest, Mutação, Property-based, Snapshot, Compatibilidade, Dispositivo, Responsivo, Offline/PWA, Caos/resiliência, i18n.
+
+## Elevação onda 12 — piso v2.28 não-visual (16/12/2026)
+
+Sem tocar interface/design. Ferramenta real, ratchet medido:
+
+- Coverage com threshold bloqueante no CI (`uv run coverage run -m
+  pytest` + `coverage report`, coverage 7.18.0 no extra dev + uv.lock):
+  medido 98%, fail_under 96 (ratchet; meta 98+).
+- Mutação dirigida (`scripts/mutation_check.py`, workflow semanal
+  `mutacao.yml`, actions por SHA + actions.lock): 3 mutantes em
+  prazos.py, break 100% — mortos localmente 3/3.
+- Performance budget (`scripts/perf_budget.py` no CI): medido em
+  scripts/perf-budget.json (+15% ratchet).
+- Frescor N/A por superfície inexistente (sem dado de produção;
+  fixtures rotuladas), premissa travada em tests/test_elevacao_guard.py.
+- innerHTML seguro + monolito ≤800: guarda executável na suíte.
+- Axe/regressão visual/design: fora desta onda não-visual.
+- Snapshot local sincronizado com o HEAD final (clone com .git).
