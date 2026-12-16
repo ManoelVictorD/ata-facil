@@ -45,7 +45,7 @@ h2 { font-family: Georgia, serif; margin: 0 0 .8rem; color: var(--bordo); font-s
 h3 { margin: 1rem 0 .4rem; color: var(--bordo-escuro); font-size: 1rem; }
 .titulo-exportar { margin-top: 1.4rem; }
 .rotulo { display: block; font-size: .85rem; color: var(--marrom-suave); margin: .7rem 0 .3rem; }
-textarea, input[type="text"], input[type="date"] {
+textarea, input[type="text"], input[type="text"] {
   width: 100%; border: 1px solid var(--borda); border-radius: 10px;
   padding: .6rem .75rem; font: inherit; background: var(--papel); color: var(--marrom);
 }
@@ -78,3 +78,5 @@ footer a { color: var(--bordo); }
   #previa th, #previa td { border: 1px solid #cbb894; padding: .5rem .7rem; text-align: left; }
   #previa th { background: #6b1229; color: #f3e9d7; }
 }
+
+input[aria-invalid="true"] { outline: 2px solid #b3261e; outline-offset: 1px; }

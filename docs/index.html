@@ -26,7 +26,8 @@
     <label class="rotulo" for="titulo">Título da reunião</label>
     <input id="titulo" type="text" maxlength="120" placeholder="Reunião de planejamento">
     <label class="rotulo" for="data">Data da reunião (resolve “amanhã”, “sexta-feira”)</label>
-    <input id="data" type="date">
+    <input id="data" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" aria-describedby="data-ajuda">
+    <p class="nota" id="data-ajuda">Formato brasileiro: dia/mês/ano (ex.: 16/12/2026).</p>
     <label class="rotulo" for="transcricao">Transcrição (texto colado; áudio transcrito pela sua ferramenta local também serve)</label>
     <textarea id="transcricao" rows="16" maxlength="200000" placeholder="Participantes: Ana Silva, Bruno Costa&#10;Pauta:&#10;- Orçamento&#10;&#10;Ana Silva: Ficou decidido que…&#10;Bruno Costa: Ana vai enviar o relatório até sexta-feira."></textarea>
     <div class="acoes">

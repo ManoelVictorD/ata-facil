@@ -289,6 +289,23 @@ function lerAcoes() {
     return acao;
   }).filter((a) => a.descricao);
 }
+
+function isoDeBr(texto) {
+  // Campo de data em pt-BR (dd/mm/aaaa): o <input type="date"> renderiza
+  // mm/dd/yyyy conforme o locale do navegador — inglês em produto pt-BR
+  // (erro nomeado na auditoria de design de 16/12/2026). Texto mascarado
+  // garante dd/mm/aaaa em qualquer navegador; inválida vira "" (não inventa).
+  const m = String(texto).trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!m) return "";
+  const d = dataValida(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  return d ? isoDe(d) : "";
+}
+function mascaraDataBr(evento) {
+  const digitos = evento.target.value.replace(/\D/g, "").slice(0, 8);
+  evento.target.value = [digitos.slice(0, 2), digitos.slice(2, 4), digitos.slice(4)]
+    .filter(Boolean).join("/");
+  evento.target.removeAttribute("aria-invalid");
+}
 function dataBr(iso) {
   const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/);
   return m ? m[3] + "/" + m[2] + "/" + m[1] : iso;
@@ -296,7 +313,7 @@ function dataBr(iso) {
 function ataEditada() {
   return {
     titulo: el("titulo").value.trim() || "Ata de reunião",
-    dataIso: el("data").value,
+    dataIso: isoDeBr(el("data").value),
     participantes: linhasDe("participantes"),
     pauta: linhasDe("pauta"),
     decisoes: linhasDe("decisoes"),
@@ -383,13 +400,20 @@ function gerar() {
     return;
   }
   let referencia = null;
-  if (el("data").value) {
-    const [ano, mes, dia] = el("data").value.split("-").map(Number);
-    referencia = dataValida(ano, mes - 1, dia);
+  if (el("data").value.trim()) {
+    const iso = isoDeBr(el("data").value);
+    if (iso) {
+      const [ano, mes, dia] = iso.split("-").map(Number);
+      referencia = dataValida(ano, mes - 1, dia);
+    } else {
+      el("data").setAttribute("aria-invalid", "true");
+      el("nota-entrada").textContent = "Data da reunião inválida: use dd/mm/aaaa (ex.: 16/12/2026).";
+      return;
+    }
   }
   const ata = extrair(texto, referencia);
   if (ata.titulo && !el("titulo").value.trim()) el("titulo").value = ata.titulo;
-  if (ata.dataIso && !el("data").value) el("data").value = ata.dataIso;
+  if (ata.dataIso && !el("data").value) el("data").value = dataBr(ata.dataIso);
   el("participantes").value = ata.participantes.join("\n");
   el("pauta").value = ata.pauta.join("\n");
   el("decisoes").value = ata.decisoes.join("\n");
@@ -454,6 +478,7 @@ function montarPrevia(ata) {
   secao("Pendências", ata.pendencias, "(nenhuma pendência registrada)");
 }
 
+el("data").addEventListener("input", mascaraDataBr);
 el("botao-gerar").addEventListener("click", gerar);
 el("botao-exemplo").addEventListener("click", () => {
   el("transcricao").value = EXEMPLO;
