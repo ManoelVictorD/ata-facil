@@ -24,5 +24,5 @@ def test_parse_dd_mm_aaaa_validado_para_iso():
     # data inválida (31/02) não inventa: dataValida barra e isoDeBr devolve ""
     assert "dataValida(Number(m[3])" in js
     # exportação continua em ISO por dentro, exibição em dd/mm/aaaa
-    assert "dataIso: isoDeBr(el(\"data\").value)" in js
-    assert "el(\"data\").value = dataBr(ata.dataIso)" in js
+    assert 'dataIso: isoDeBr(el("data").value)' in js
+    assert 'el("data").value = dataBr(ata.dataIso)' in js
