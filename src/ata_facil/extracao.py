@@ -360,7 +360,7 @@ def extrair_ata(
     nomes_por_primeira: dict[str, list[str]] = {}
     for nome in nomes_conhecidos:
         nomes_por_primeira.setdefault(sem_acento(nome.split()[0]), []).append(nome)
-    for numero, falante, corpo in conteudo:
+    for numero, autor, corpo in conteudo:
         for sentenca in _sentencas(corpo):
             plano = sem_acento(sentenca)
             explicita = _RE_ACAO_EXPLICITA.match(sentenca)
@@ -368,11 +368,11 @@ def extrair_ata(
             if explicita:
                 ata.acoes.append(_montar_acao(explicita.group(1), numero, referencia))
                 continue
-            mencionado = None
+            nome_mencionado: str | None = None
             if sentenca.startswith("@"):
                 resto = sentenca[1:]
                 primeira = sem_acento(resto.split(maxsplit=1)[0]) if resto.split() else ""
-                mencionado = next(
+                nome_mencionado = next(
                     (
                         nome
                         for nome in nomes_por_primeira.get(primeira, [])
@@ -380,9 +380,11 @@ def extrair_ata(
                     ),
                     None,
                 )
-            if mencionado:
+            if nome_mencionado:
                 ata.acoes.append(
-                    _montar_acao(sentenca[len(mencionado) + 2 :], numero, referencia, mencionado)
+                    _montar_acao(
+                        sentenca[len(nome_mencionado) + 2 :], numero, referencia, nome_mencionado
+                    )
                 )
                 continue
             if mencao:
@@ -392,8 +394,8 @@ def extrair_ata(
             # está pendente" é ação com responsável e prazo — registrar
             # só como pendência perdia os dois campos estruturados.
             eu = _RE_EU.match(sentenca.strip())
-            if eu and falante:
-                ata.acoes.append(_montar_acao(eu.group(1), numero, referencia, falante))
+            if eu and autor:
+                ata.acoes.append(_montar_acao(eu.group(1), numero, referencia, autor))
                 continue
             compromisso = _acao_por_compromisso(sentenca, nomes_por_chave)
             if compromisso:

@@ -1,0 +1,40 @@
+{
+  "dir": "docs",
+  "base": "/",
+  "toolsDir": "tools-qa",
+  "baseline": "tests/visual/baseline-desktop.png",
+  "maxDiffRatio": 0.045,
+  "estados": {
+    "carregando": {
+      "atrasarPadrao": "**/app.js"
+    },
+    "vazio": {
+      "passos": [
+        {
+          "clicarTexto": "Gerar ata"
+        },
+        {
+          "esperaTexto": "Cole a transcrição antes"
+        }
+      ]
+    },
+    "erro": {
+      "passos": [
+        {
+          "preencherSeletor": "#transcricao",
+          "valor": "Ana: Ficou decidido testar."
+        },
+        {
+          "preencherSeletor": "#data",
+          "valor": "99/99/9999"
+        },
+        {
+          "clicarTexto": "Gerar ata"
+        },
+        {
+          "esperaTexto": "Data da reunião inválida"
+        }
+      ]
+    }
+  }
+}

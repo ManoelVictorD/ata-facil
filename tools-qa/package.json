@@ -1,0 +1,11 @@
+{
+  "name": "tools-qa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ferramentas pinadas do QA visual (axe-core, playwright-core, pngjs) \u2014 instaladas no CI com npm ci --prefix tools-qa.",
+  "dependencies": {
+    "axe-core": "4.14.1",
+    "playwright-core": "1.66.0",
+    "pngjs": "7.0.0"
+  }
+}
