@@ -251,7 +251,7 @@ def test_i7_i8_workflows():
     assert "pre-commit/action@2c7b3805fd2a0fd8c1884dcaebf91fc102a13ecd" in lock
     assert "'aquasecurity/setup-trivy@v0.2.6'" not in lock
     dependabot = (RAIZ / ".github/dependabot.yml").read_text(encoding="utf-8")
-    assert dependabot.count("default-days: 7") == 2
+    assert dependabot.count("default-days: 7") >= 2  # ecossistemas crescem (tools-qa)
 
 
 # I3/I1/I2/I6 — paridade da demo JS (mesmo corpus, via Node)
