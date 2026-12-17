@@ -18,3 +18,12 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /tools-qa
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
