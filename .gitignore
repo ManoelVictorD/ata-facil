@@ -34,3 +34,9 @@ resposta.md
 resposta.json
 coverage/
 .coverage
+
+# higiene elevação ESP-17
+.env
+.env.*
+!.env.example
+node_modules/

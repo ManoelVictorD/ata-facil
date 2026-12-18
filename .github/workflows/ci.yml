@@ -11,6 +11,9 @@ on:
   schedule:
     - cron: "0 7 * * 1" # segunda-feira, 07:00 UTC — varredura semanal
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -350,7 +353,7 @@ jobs:
         with:
           node-version: 24.24.0
       - name: Instalar dependências
-        run: npm ci --prefix tools-qa
+        run: npm ci --ignore-scripts --prefix tools-qa
       - name: Confirmar Chrome do runner
         run: google-chrome --version || chromium --version || chromium-browser --version
       - name: QA visual (axe, 3 viewports, console-zero, regressão visual, estados)
