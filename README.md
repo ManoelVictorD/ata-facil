@@ -7,6 +7,10 @@
 **Demo ao vivo:** https://manoelvictord.github.io/ata-facil/
 (roda inteira no seu navegador; a CSP da página impõe `connect-src 'none'`)
 
+## Captura de tela
+
+![Captura de tela da interface do projeto](tests/visual/baseline-desktop.png)
+
 ## A dor
 
 Reunião acaba, ninguém sabe exatamente o que foi decidido, quem ficou de
