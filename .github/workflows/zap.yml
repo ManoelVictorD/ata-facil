@@ -24,13 +24,14 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      # fail_action desligado: quem reprova é o gate abaixo, só em HIGH
-      # (A43) — WARN de header ausente no Pages não falha o job.
+      # fail_action: true (A127): alerta fora de .zap/rules.tsv reprova;
+      # o gate abaixo reprova também em HIGH (A43).
       - name: Baseline scan (falha em HIGH)
         uses: zaproxy/action-baseline@7c4deb10e6261301961c86d65d54a516394f9aed # v0.14.0
         with:
           target: https://manoelvictord.github.io/ata-facil/
-          fail_action: false # gate HIGH (A43) no passo seguinte; WARN de header do Pages registrado, não falha
+          fail_action: true
+          rules_file_name: '.zap/rules.tsv'
           allow_issue_writing: false
           artifact_name: zap-baseline-report
       # A ação gera report_json.json por padrão (não passar -J em cmd_options:
