@@ -1,8 +1,11 @@
 # OWASP ZAP — DAST contra o site publicado (baseline A43).
-# Roda semanalmente e após cada deploy; falha em finding HIGH.
+# Roda a cada push no main, semanalmente e manual; falha em alerta
+# fora das regras (A127) e em finding HIGH (A43).
 name: ZAP
 
 on:
+  push:
+    branches: [main]
   schedule:
     - cron: "0 8 * * 0" # domingo, 08:00 UTC
   workflow_dispatch:
