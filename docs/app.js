@@ -510,4 +510,4 @@ el("botao-copiar").addEventListener("click", async () => {
     el("nota-exportar").textContent = "Não foi possível copiar automaticamente: baixe o Markdown.";
   }
 });
-document.querySelector?.("[data-estado=\"carregando\"]")?.remove();
+// Sem skeleton inicial para remover (CLS AUD-04, 20/12/2026).

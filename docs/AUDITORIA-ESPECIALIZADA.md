@@ -42,3 +42,22 @@ parecidos e diferenciação em `docs/DESIGN.md`.
 - Causa/correcao: gh-workflows-ativos: workflow CodeQL estava disabled_manually e foi reativado via API (PUT actions/workflows/<id>/enable, HTTP 204) antes deste push.
 - Verificacao: diff conferido arquivo a arquivo, scripts alterados executados localmente quando aplicavel e CI no HEAD deste commit acompanhado ate concluir; alertas CodeQL nao-Scorecard abertos conferidos apos o run.
 - AUD-01..09: PASSA na ultima ocorrencia registrada (auditoria de 2026-12-19), sem regressao introduzida por esta correcao.
+
+## Auditoria especializada — confirmação CLS AUD-04 — 20/12/2026
+
+AUD-04 NÃO PASSA → corrigido na mesma passada. Confirmação servindo
+local sem interceptação (artefato `docs/` em 127.0.0.1, Playwright/
+Chromium headless, 3 repetições por viewport): desktop 1440×900 CLS
+0,497 e mobile 390×844 CLS 0,216, deslocando as duas colunas.
+Causa raiz: o cartão skeleton "Carregando o livro de atas…" nascia
+no HTML ocupando altura real e era removido pelo JS no fim da
+inicialização, encolhendo a página (2.323 → 1.357 px no desktop) e
+empurrando as colunas para cima após a pintura. Correção na causa:
+skeleton inicial removido do HTML e da inicialização — a interface
+já nasce completa e estática, sem estado de carregamento falso.
+Regressão nomeada em `tests/test_design_data_ptbr.py`
+(`test_cls_aud04_sem_skeleton_inicial_que_desloca_colunas`).
+Re-verificação local sem interceptação: CLS 0,000 desktop e 0,000
+mobile nas 3 repetições, console zero. AUD-04 PASSA após correção;
+demais auditores sem alteração nesta frente (disciplinas A98–A106
+mantidas). A URL do canário A49 nunca foi acessada.
