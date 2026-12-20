@@ -58,6 +58,6 @@ já nasce completa e estática, sem estado de carregamento falso.
 Regressão nomeada em `tests/test_design_data_ptbr.py`
 (`test_cls_aud04_sem_skeleton_inicial_que_desloca_colunas`).
 Re-verificação local sem interceptação: CLS 0,000 desktop e 0,000
-mobile nas 3 repetições, console zero. AUD-04 PASSA após correção;
+mobile nas 3 repetições, console zero. AUD-04 acessibilidade/performance PASSA após correção, evidência: CLS desktop 0,497 para 0,000 e mobile 0,216 para 0,000 (re-verificação local sem interceptação, 3 repetições por viewport, 20/12/2026, console zero), regressão em `tests/test_design_data_ptbr.py` ("test_cls_aud04_sem_skeleton_inicial_que_desloca_colunas");
 demais auditores sem alteração nesta frente (disciplinas A98–A106
 mantidas). A URL do canário A49 nunca foi acessada.
