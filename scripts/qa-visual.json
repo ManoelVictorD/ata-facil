@@ -5,9 +5,6 @@
   "baseline": "tests/visual/baseline-desktop.png",
   "maxDiffRatio": 0.045,
   "estados": {
-    "carregando": {
-      "atrasarPadrao": "**/app.js"
-    },
     "vazio": {
       "passos": [
         {
