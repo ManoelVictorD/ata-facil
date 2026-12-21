@@ -16,9 +16,10 @@ from datetime import datetime
 from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
 
-CFG = {
+CFG: dict[str, Any] = {
     "budgetGzip": 0,
     "cssFiles": ["docs/elevacao-a11y.css", "docs/styles.css"],
     "dataFiles": [],
@@ -91,7 +92,7 @@ def _rajada(base, total, concorrencia):
     def uma(_):
         inicio = time.perf_counter()
         try:
-            with urllib.request.urlopen(base + "/", timeout=10) as resp:  # noqa: S310
+            with urllib.request.urlopen(base + "/", timeout=10) as resp:  # noqa: S310  # nosec B310
                 resp.read()
                 return resp.status, time.perf_counter() - inicio
         except Exception:
@@ -104,8 +105,13 @@ def _rajada(base, total, concorrencia):
     return erros, tempos[int(len(tempos) * 0.95)]
 
 
+class _Servidor(ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 256
+
+
 def _servidor():
-    servidor = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+    servidor = _Servidor(("127.0.0.1", 0), _Handler)
     threading.Thread(target=servidor.serve_forever, daemon=True).start()
     return servidor, f"http://127.0.0.1:{servidor.server_address[1]}"
 
@@ -144,7 +150,7 @@ def test_esp14_spike_e_recuperacao():
     try:
         erros, _ = _rajada(base, 120, 60)
         assert erros == 0
-        with urllib.request.urlopen(base + "/health", timeout=5) as resp:  # noqa: S310
+        with urllib.request.urlopen(base + "/health", timeout=5) as resp:  # noqa: S310  # nosec B310
             assert resp.status == 200
     finally:
         servidor.shutdown()
@@ -165,7 +171,7 @@ def test_esp14_pentest_superficie():
 
 
 def test_esp14_property_semente_fixa():
-    rand = random.Random(20261221)  # noqa: S311 (semente fixa de teste)
+    rand = random.Random(20261221)  # noqa: S311  # nosec B311 (semente fixa de teste)
     for _ in range(200):
         valor = Decimal(rand.randrange(0, 1000000)) / Decimal(100)
         texto = f"{valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
@@ -222,6 +228,11 @@ def test_esp14_dispositivo_responsivo():
     assert max(fixas, default=0) <= 1440
 
 
+class _ServidorCaos(ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 256
+
+
 def test_esp14_caos_timeout_e_recuperacao():
     travar = {"sim": True}
 
@@ -236,17 +247,17 @@ def test_esp14_caos_timeout_e_recuperacao():
         def log_message(self, *args):
             pass
 
-    servidor = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    servidor = _ServidorCaos(("127.0.0.1", 0), Handler)
     threading.Thread(target=servidor.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{servidor.server_address[1]}/"
     try:
         try:
-            urllib.request.urlopen(url, timeout=0.3).read()  # noqa: S310
+            urllib.request.urlopen(url, timeout=0.3).read()  # noqa: S310  # nosec B310
             raise AssertionError("timeout nao disparou")
         except Exception:
             pass
         travar["sim"] = False
-        with urllib.request.urlopen(url, timeout=5) as resp:  # noqa: S310
+        with urllib.request.urlopen(url, timeout=5) as resp:  # noqa: S310  # nosec B310
             assert resp.status == 200
     finally:
         servidor.shutdown()
