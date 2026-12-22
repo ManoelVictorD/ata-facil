@@ -52,8 +52,19 @@ def _codigo():
         dirs[:] = [
             d
             for d in dirs
-            if d not in (".git", "node_modules", "__pycache__", "dist", "build", "tests",
-                         ".venv", "venv", "site-packages", ".tox")
+            if d
+            not in (
+                ".git",
+                "node_modules",
+                "__pycache__",
+                "dist",
+                "build",
+                "tests",
+                ".venv",
+                "venv",
+                "site-packages",
+                ".tox",
+            )
         ]
         for nome in nomes:
             if (
