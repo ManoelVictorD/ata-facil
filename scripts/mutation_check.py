@@ -70,7 +70,9 @@ def main():
             env = dict(os.environ)
             if CONFIG.get("pythonpath"):
                 env["PYTHONPATH"] = str(destino / CONFIG["pythonpath"])
-            proc = subprocess.run(  # noqa: S603 — comando fixo, sem entrada externa[sys.executable, "-m", "pytest", *CONFIG["test_args"], "-q"],
+            # noqa: S603 — comando fixo, sem entrada externa
+            proc = subprocess.run(
+                [sys.executable, "-m", "pytest", *CONFIG["test_args"], "-q"],
                 cwd=destino, env=env, capture_output=True, text=True, timeout=300
             )
             morto = proc.returncode != 0
