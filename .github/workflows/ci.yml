@@ -246,6 +246,9 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.24.0
+
+      - name: Lint de design (A160, tokens)
+        run: node scripts/design-lint.mjs
       - name: Trava A39 e prova de zero chamada externa na demo
         run: |
           # frame-ancestors só vale por header; na meta CSP gera mensagem
