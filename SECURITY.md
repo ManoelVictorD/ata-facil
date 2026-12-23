@@ -1,5 +1,13 @@
 # Segurança — Ata Fácil
 
+## Versões suportadas
+
+| Versão | Suporte |
+|---|---|
+| 1.0.x (atual: 1.0.0) | Sim, correções de segurança |
+| anteriores a 1.0.0 | Não |
+
+
 ## Relatar uma vulnerabilidade
 
 Use o **relato privado de vulnerabilidades** do GitHub neste repositório
