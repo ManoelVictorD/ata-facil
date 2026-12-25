@@ -19,7 +19,7 @@ const EXEMPLO = [
   "Carla Mendes: Decidimos também adotar o relatório semanal às segundas.",
   "Ana Silva: Bruno vai consolidar a planilha de custos até 17/12/2026.",
   "Carla Mendes: Eu fico responsável por entrevistar os candidatos de suporte até sexta-feira.",
-  "Bruno Costa: Ação: revisar o contrato do fornecedor — responsável: Ana Silva — prazo: 20 de dezembro",
+  "Bruno Costa: Ação: revisar o contrato do fornecedor, responsável: Ana Silva, prazo: 20 de dezembro",
   "Ana Silva: A data da festa de fim de ano ainda não foi decidida, ficou pendente.",
   "Carla Mendes: Estamos aguardando a resposta do jurídico sobre o novo contrato.",
   "Bruno Costa: @Carla Mendes enviar a ata anterior para o grupo até amanhã.",
