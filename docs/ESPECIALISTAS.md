@@ -67,3 +67,32 @@ N/A só por superfície inexistente, registrado no relatório do grupo 3.
 
 - ESP-18 Documentação e DX: PASSA nesta passada. Criado `llms.txt` na raiz com título, resumo coerente com o README e links só para arquivos existentes, conferidos um a um. Índice Diátaxis em `docs/DOCUMENTACAO.md` separando tutorial, guia de tarefa, referência e explicação sobre os documentos que existem, com modo ausente registrado quando for o caso, sem conteúdo inventado.
 - ESP-19 Release e supply chain: PASSA nesta passada no recorte conferido. `SECURITY.md` ganhou tabela de versões suportadas verdadeira para a versão real do repo (1.0.0), preservado o canal de reporte já existente. CHANGELOG conferido contra essa versão. Sem docs/RELEASE.md próprio até esta data: lacuna registrada, nenhum guia inventado.
+
+## ESP-15 a ESP-21 (2026-12-26)
+
+- ESP-15 N/A: a demonstração em `docs/index.html` é formulário, texto da
+  ata e botões de exportação; nenhuma imagem de conteúdo raster entra na
+  página, logo não há `srcset` honesto para declarar.
+- ESP-16 PASSA: título descritivo único da página, dizendo que a ata é
+  local e sem nuvem. A tela de resultado aparece na mesma página, sem
+  troca de vista que peça outro título.
+- ESP-17 PASSA, corrigido nesta passada: a varredura achou um
+  `except ValueError: pass` na leitura da data do cabeçalho da
+  transcrição. Agora o bloco explica por que não agir é o correto: data
+  impossível não vira referência inventada e a ata sai sem `data_iso`
+  para conferência na transcrição original. Os demais blocos silenciosos
+  são o quadro embutido sem acesso ao topo e a busca do navegador nos
+  scripts, já justificados.
+- ESP-18 PASSA, criado nesta passada: a extração local não lê variável
+  de ambiente de produto; o `.env.example` registra a ausência e lista as
+  variáveis opcionais de QA visual.
+- ESP-19 PASSA, conferido: workflow próprio `dependency-review.yml` em
+  pull request, action por SHA completo registrada no `actions.lock` e
+  reprovação em severidade alta.
+- ESP-20 PASSA: `docs/SLO.md` limita o chamado de pessoa à demonstração
+  pública fora do ar, já que a ata em si não depende de servidor, e nomeia
+  o que é resposta esperada do produto, como transcrição recusada.
+- ESP-21 N/A: a extração de decisões e itens de ação é regra
+  determinística sobre a transcrição colada, com avaliação por casos
+  versionados. Não há treino de modelo nem serviço de modelo; esquema de
+  treino não se aplica.

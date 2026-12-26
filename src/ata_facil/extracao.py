@@ -308,6 +308,9 @@ def extrair_ata(
                         referencia = date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
                         ata.data_iso = referencia.isoformat()
                     except ValueError:
+                        # Data de cabeçalho impossível (ex.: 31/02): não
+                        # inventa referência; a ata sai sem data_iso e a
+                        # pessoa confere na transcrição original.
                         pass
             elif rotulo in ("participantes", "presentes") and valor:
                 for nome in re.split(r"[,;]|\s+e\s+", valor):
